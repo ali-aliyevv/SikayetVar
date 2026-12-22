@@ -1,31 +1,38 @@
-import React from 'react';
-import 'C:/Users/Q1/Desktop/sikayetvar/styles/globals.css';
-import img1 from 'C:/Users/Q1/Desktop/sikayetvar/img/image.png'
-import img2 from 'C:/Users/Q1/Desktop/sikayetvar/img/image2.png'
+import Form from 'next/form';
+import { useLocale, useTranslations } from 'next-intl';
+import SearchBox from '@components/SearchBox';
+import { PenIcon } from '@components/icons';
+import { getPathname, Link } from '@i18n/navigation';
+import HeroScene from './HeroScene';
+import { ARROW } from './heroPaths';
+
 function Section1() {
+  const t = useTranslations('Home');
+  const action = getPathname({ href: '/sikayetler', locale: useLocale() });
   return (
-    <div className="w-full h-screen bg-pink  items-center flex justify-around p-10">
-<div className=' h-60 text-center font-bold flex' style={{width:"500px"}}>
-        <div>
-        <div>
-          <h1 className='text-white text-3xl tracking-wide'>Şikayətin var ?</h1>
-          <h1 className='text-white text-2xl mt-2 tracking-wide'>O zaman doğru ünvandasan</h1>
-        </div>
-        <div className="max-w-sm relative mt-10">
-          <input type="text" className="py-3 px-10 w-full border-gray-200 rounded-full text-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 disabled:pointer-events-none" placeholder="Marka, şikayət, məhsul axtar" />
-          <svg className="absolute top-1/2 transform -translate-y-1/2 right-3 w-5 h-5 text-black	" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
-            <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
+    <section className='relative text-white'>
+      <div className='herostage absolute inset-0 bg-pink' />
+      <div className='container-page relative grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] items-center gap-12 lg:gap-8 pt-12 pb-16 lg:py-14 lg:min-h-[min(calc(100svh-74px),760px)]'>
+        <div className='relative max-w-[600px] mx-auto lg:mx-0 text-center lg:text-left'>
+          <h1 className='font-bold'>
+            <span className='herotitle block animate-rise'>{t('question')}</span>
+            <span className='block mt-4 text-2xl sm:text-3xl animate-rise [animation-delay:90ms]'>{t('answer')}</span>
+          </h1>
+          <div className='relative z-10 max-w-[440px] mx-auto lg:mx-0 mt-9 animate-rise [animation-delay:180ms]'>
+            <Form action={action}>
+              <SearchBox />
+            </Form>
+            <Link href='/sikayet-yaz' className='whitebutton w-full sm:w-auto mt-4 px-7 min-h-12'><PenIcon /> {t('write')}</Link>
+          </div>
+          {/* Əl ilə çəkilmiş ox axtarış sahəsini göstərir */}
+          <svg viewBox='-4 -2 210 372' className='heroarrow hidden xl:block absolute left-[474px] bottom-[62px] w-[100px]' fill='none' stroke='currentColor' strokeWidth='6' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+            <path pathLength={1} d={ARROW} />
+            <path pathLength={1} d='M43 315.5L13.5 326.5L12.5 360' />
           </svg>
         </div>
-        </div>
-      <div className='w-20 h-10 bg-pink-600 mt-10 ml-10'>
-          <img src={img2.src} alt="" />
-        </div>
+        <HeroScene className='w-full max-w-[640px] mx-auto' />
       </div>
-      <div className='picture w-96 h-60 mb-40'>
-        <img className='w-100' src={img1.src} alt="" />
-      </div>
-    </div>
+    </section>
   );
 }
 

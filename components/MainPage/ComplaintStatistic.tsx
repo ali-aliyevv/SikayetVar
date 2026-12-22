@@ -1,38 +1,20 @@
-import React from 'react';
+import { useTranslations } from 'next-intl';
+import { LinesIcon, PeopleIcon, VisitorsIcon } from '@components/icons';
+import { siteStats } from '@lib/queries';
 import Statisticcomponent from './Statisticcomponent';
 
-import statisticusericon from 'C:/Users/Q1/Desktop/sikayetvar/img/StatiscticUsericon.png';
-import statisticmenuicon from 'C:/Users/Q1/Desktop/sikayetvar/img/StaatisticMenuicon.png';
-import statisticeyeicon from 'C:/Users/Q1/Desktop/sikayetvar/img/statisticeyeicon.png';
-
 function ComplaintStatistic() {
+  const t = useTranslations('Home');
+  const stats = siteStats();
   return (
-    <div className='w-full' style={{ height: "580px" }}>
-      <h1 className='text-gray text-3xl font-bold ml-32 pt-20'>Şikayət Statistikası</h1>
-      <div className='flex w-2/3 justify-between m-auto mt-10'>
-        <Statisticcomponent
-          componentsicon={statisticusericon.src}
-          componentscat='Üzv Sayısı'
-          catcounter={100.678}
-          maxWidth={66.84} 
-          height={74} 
-        />
-        <Statisticcomponent
-          componentsicon={statisticmenuicon.src}
-          componentscat='Həll Olan Şikayət'
-          catcounter={56.768}
-          maxWidth={64.04} 
-          height={74} 
-        />
-        <Statisticcomponent
-          componentsicon={statisticeyeicon.src}
-          componentscat='Son 30 gün ziyarətçi'
-          catcounter={25.353}
-          maxWidth={95} 
-          height={74} 
-        />
+    <section className='container-page pt-12 pb-24 lg:pt-16 lg:pb-32'>
+      <h2 className='sectiontitle reveal'>{t('statistics')}</h2>
+      <div className='grid md:grid-cols-3 gap-5 lg:gap-6 mt-8 lg:mt-12'>
+        <Statisticcomponent componentsicon={<PeopleIcon className='h-[74px]' />} componentscat={t('users')} catcounter={stats.users} />
+        <Statisticcomponent componentsicon={<LinesIcon className='h-[74px]' />} componentscat={t('resolved')} catcounter={stats.resolved} />
+        <Statisticcomponent componentsicon={<VisitorsIcon className='h-[74px]' />} componentscat={t('visitors')} catcounter={stats.visitors} />
       </div>
-    </div>
+    </section>
   );
 }
 

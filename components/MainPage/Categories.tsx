@@ -1,53 +1,23 @@
-import React from 'react'
-import categorybank from 'C:/Users/Q1/Desktop/sikayetvar/img/categorybank.png'
-import categorycomputer from 'C:/Users/Q1/Desktop/sikayetvar/img/categorycomputer.png'
-import categorymedicine from 'C:/Users/Q1/Desktop/sikayetvar/img/categorymedicine.png'
-import categorydelivery from 'C:/Users/Q1/Desktop/sikayetvar/img/categorydelivery.png'
-import categorymarket from 'C:/Users/Q1/Desktop/sikayetvar/img/categorymarket.png'
-import categoryfood from 'C:/Users/Q1/Desktop/sikayetvar/img/categroyfood.png'
-import mobileoperator from 'C:/Users/Q1/Desktop/sikayetvar/img/mobileoperator.png'
-import categorytaxi from 'C:/Users/Q1/Desktop/sikayetvar/img/categorytaxi.png'
+import { useTranslations } from 'next-intl'
+import CategoryIcon from '@components/icons/CategoryIcon'
+import { Link } from '@i18n/navigation'
+import { CATEGORIES } from '@lib/site'
 
 function Categories() {
+  const t = useTranslations('Home')
+  const tCategory = useTranslations('Categories')
   return (
-    <div className='w-full h-64 '>
-      <h1 className=' text-gray text-3xl font-bold ml-32 pt-10'>Kateqoriyalar</h1>
-
-      <div className='categories w-3/4 h-20  mt-6 flex items-center m-auto'>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={categorybank.src} alt="" />
-            <span className='mt-2'>Bank</span>
-        </div>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={categorycomputer.src} alt="" />
-            <span className='mt-2'>Electronics</span>
-        </div>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={categorymedicine.src} alt="" />
-            <span className='mt-2'>Medicine</span>
-        </div>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={categorydelivery.src} alt="" />
-            <span className='mt-2'>Delivery</span>
-        </div>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={categorymarket.src} alt="" />
-            <span className='mt-2'>Market</span>
-        </div>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={categoryfood.src} alt="" />
-            <span className='mt-2'>Food</span>
-        </div>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={mobileoperator.src} alt="" />
-            <span className='mt-2'>Mobile Operators</span>
-        </div>
-        <div className='categorybank text-center justify-center'>
-            <img className='categorybankicon m-auto' src={categorytaxi.src} alt="" />
-            <span className='mt-2'>Taxi</span>
-        </div>
+    <section className='container-page py-12 lg:py-16'>
+      <h2 className='sectiontitle reveal'>{t('categories')}</h2>
+      <div className='categories grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-2 gap-y-4 mt-8 lg:mt-12 reveal'>
+        {CATEGORIES.map((c) => (
+          <Link key={c} href={`/sikayetler?category=${c}`} className='categorybank text-center'>
+            <span className='categorybankicon'><CategoryIcon name={c} className='h-11' /></span>
+            <span>{tCategory(c)}</span>
+          </Link>
+        ))}
       </div>
-    </div>
+    </section>
   )
 }
 

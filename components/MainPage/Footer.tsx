@@ -1,54 +1,54 @@
-import React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFacebook, faInstagram, faTwitter } from '@fortawesome/free-brands-svg-icons';
-import FooterLogo from 'C:/Users/Q1/Desktop/sikayetvar/img/FooterLogo.png'
+import { useTranslations } from 'next-intl';
+import FooterLogo from '@img/FooterLogo.png'
+import { Link } from '@i18n/navigation';
+import { listBrands, popularComplaints } from '@lib/queries'
+import { CATEGORIES, SOCIAL } from '@lib/site'
 
+const socials = [
+    { name: 'Instagram', icon: faInstagram, url: SOCIAL.instagram },
+    { name: 'Facebook', icon: faFacebook, url: SOCIAL.facebook },
+    { name: 'Twitter', icon: faTwitter, url: SOCIAL.twitter },
+]
+
+function Column({ title, href, links }: { title: string, href: string, links: { href: string, text: string }[] }) {
+    return (
+        <div className='min-w-0'>
+            <h2 className='text-xl font-normal tracking-normal'><Link href={href} className='inline-block py-1'>{title}</Link></h2>
+            <ul className='mt-2'>
+                {links.map((l) => <li key={l.href}><Link href={l.href} className='block py-1.5 max-w-60 truncate'>{l.text}</Link></li>)}
+            </ul>
+        </div>
+    )
+}
 
 function Footer() {
+    const t = useTranslations('Nav')
+    const tFooter = useTranslations('Footer')
+    const tCategory = useTranslations('Categories')
     return (
-        <footer className='footerlayout w-full pt-20'>
-            <div className='footer w-full flex text-white justify-between leading-9 '>
-                <div className='footerulli flex justify-between ml-32'>
-                    <div>
-                        <h4 className='text-xl font-normal'>Şikayətlər</h4>
-                        <ul>
-                            <li>Akldmlksamdlm</li>
-                            <li>Akldm lkm</li>
-                            <li>Ak samdlm</li>
-                        </ul>
+        <footer className='footerlayout pt-16 lg:pt-20 pb-12'>
+            <div className='container-page'>
+                <div className='flex flex-wrap justify-between gap-10'>
+                    <div className='flex flex-wrap gap-x-16 gap-y-8'>
+                        <Column title={t('complaints')} href='/sikayetler' links={popularComplaints(3).map((c) => ({ href: `/sikayetler/${c.id}`, text: c.title }))} />
+                        <Column title={t('brands')} href='/markalar' links={listBrands(3).map((b) => ({ href: `/markalar/${b.slug}`, text: b.name }))} />
+                        <Column title={tFooter('categories')} href='/sikayetler' links={CATEGORIES.slice(0, 3).map((c) => ({ href: `/sikayetler?category=${c}`, text: tCategory(c) }))} />
                     </div>
                     <div>
-                        <h4 className='text-xl font-normal'>Markalar</h4>
-                        <ul>
-                            <li>Akldmlksamdlm</li>
-                            <li>Akldm lkm</li>
-                            <li>Ak samdlm</li>
-                        </ul>
-                    </div>
-                    <div>
-                        <h4 className='text-xl font-normal'>Kateqoriyalar</h4>
-                        <ul>
-                            <li>Akldmlksamdlm</li>
-                            <li>Akldm lkm</li>
-                            <li>Ak samdlm</li>
-                        </ul>
+                        <p className='text-xl py-1'>{tFooter('follow')}</p>
+                        <div className='flex gap-6 mt-3 text-[28px]'>
+                            {socials.map((s) => s.url
+                                ? <a key={s.name} href={s.url} aria-label={s.name} target='_blank' rel='noopener noreferrer'><FontAwesomeIcon icon={s.icon} /></a>
+                                : <FontAwesomeIcon key={s.name} icon={s.icon} />)}
+                        </div>
                     </div>
                 </div>
-                <div>
-                    <div className='flex text-xl mr-32' >
-                        <a href="#" >Follow</a>
-                        <a href="#" className='ml-3'>ŞikayətVar</a>
-                    </div>
-                    <div className='icons flex justify-between w-40 mt-6'>
-                        <FontAwesomeIcon icon={faInstagram} className='footericon' />
-                        <FontAwesomeIcon icon={faFacebook} className='footericon' />
-                        <FontAwesomeIcon icon={faTwitter} className='footericon' />
-                    </div>
+                <div className='mt-12'>
+                    <img src={FooterLogo.src} alt='' width={208} height={69} className='-ml-1' loading='lazy' />
+                    <p className='mt-2'>ŞikayətVar — ©{new Date().getFullYear()}</p>
                 </div>
-            </div>
-            <div className='Logo w-52 ml-28 '>
-            <img src={FooterLogo.src} alt="" />
-            <p className='ml-4 text-white'>ŞikayətVar, Inc. — ©2024 </p>
             </div>
         </footer>
     )

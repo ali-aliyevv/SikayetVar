@@ -1,0 +1,7 @@
+// npm run make-admin -- sizin@epoct.az  (əvvəlcə saytda qeydiyyatdan keçin)
+import { openDatabase } from "../lib/schema.mjs";
+
+const email = (process.argv[2] ?? "").trim().toLowerCase();
+const { changes } = openDatabase().prepare("UPDATE users SET role = 'admin', brand_id = NULL WHERE email = ?").run(email);
+console.log(changes ? `${email} indi admindir.` : "Bu e-poçt ilə istifadəçi tapılmadı. Əvvəlcə saytda qeydiyyatdan keçin.");
+process.exitCode = changes ? 0 : 1;
