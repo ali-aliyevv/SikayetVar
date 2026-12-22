@@ -49,7 +49,8 @@ export default function HeroScene({ className = '' }: { className?: string }) {
     useEffect(() => {
         if (still || !visible || !window.matchMedia('(hover: hover)').matches) return
         const follow = (e: PointerEvent) => {
-            const box = ref.current!.getBoundingClientRect()
+            const box = ref.current?.getBoundingClientRect()
+            if (!box) return
             x.set(Math.max(-1, Math.min(1, (e.clientX - box.left - box.width / 2) / box.width)))
             y.set(Math.max(-1, Math.min(1, (e.clientY - box.top - box.height / 2) / box.height)))
         }

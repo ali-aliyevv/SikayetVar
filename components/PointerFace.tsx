@@ -11,7 +11,8 @@ export default function PointerFace({ level, className = '' }: { level: number, 
     useEffect(() => {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
         const follow = (e: PointerEvent) => {
-            const box = ref.current!.getBoundingClientRect()
+            const box = ref.current?.getBoundingClientRect()
+            if (!box) return
             const dx = e.clientX - box.left - box.width / 2
             const dy = e.clientY - box.top - box.height / 2
             const far = Math.hypot(dx, dy) || 1
