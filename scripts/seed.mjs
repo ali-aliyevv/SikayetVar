@@ -1,5 +1,6 @@
 // npm run seed          → nümunə məlumat əlavə edir (markalar uydurmadır)
 // npm run seed -- --sil → yalnız həmin nümunə məlumatı silir
+import "./env.mjs";
 import { openDatabase, fold, slugify } from "../lib/schema.mjs";
 
 const db = openDatabase();
@@ -12,10 +13,12 @@ db.exec("DELETE FROM brands WHERE slug LIKE 'numune-%' AND id NOT IN (SELECT bra
 if (!process.argv.includes("--sil")) {
   const now = Date.now();
   const DAY = 86400000;
-  const addUser = db.prepare("INSERT INTO users (name, email, password_hash, role, brand_id, created_at) VALUES (?, ?, '', ?, ?, ?)");
+  const addUser = db.prepare("INSERT INTO users (name, email, password_hash, role, brand_id, brand_owner, email_verified_at, created_at) VALUES (?, ?, '', ?, ?, ?, 1, ?)");
   const people = ["Aysel", "Murad", "Nigar", "Elvin", "Günel", "Tural"].map((name, i) =>
-    Number(addUser.run(name, `user${i}@demo.invalid`, "user", null, now - 60 * DAY).lastInsertRowid)
+    Number(addUser.run(name, `user${i}@demo.invalid`, "user", null, 0, now - 200 * DAY).lastInsertRowid)
   );
+
+  const reps = new Map(); // hər markanın bir nümayəndəsi
 
   // [marka, kateqoriya, başlıq, mətn, status, baxış, əhval (1–5), həll olunubsa qiymət]
   const rows = [
@@ -29,7 +32,23 @@ if (!process.argv.includes("--sil")) {
     ["Nümunə Klinika", "tibb", "Təyin olunmuş saatda həkim yerində yox idi", "Növbəni bir həftə əvvəl götürmüşdüm. Gələndə həkimin məzuniyyətdə olduğunu öyrəndim, heç kim xəbər etməyib.", "answered", 36, 3],
     ["Nümunə Bank", "bank", "Mobil tətbiqə iki gündür daxil ola bilmirəm", "Yeniləmədən sonra tətbiq açılan kimi bağlanır. Silib yenidən yükləmək də kömək etmədi.", "resolved", 30, 2, 4],
     ["Nümunə Elektronika", "elektronika", "Qutudan işlənmiş telefon çıxdı", "Yeni telefon almışam, ekranında cızıq var və əvvəlki istifadəçinin şəkilləri qalıb. Dəyişdirmək istəmirlər.", "open", 24, 5],
+    // Köhnə aylar: qrafik, reytinq və xəritə boş görünməsin.
+    ["Nümunə Bank", "bank", "Kredit bağlanıb, amma faiz hələ yazılır", "Krediti vaxtından əvvəl bağlamışam, arayış da veriblər. Bir ay sonra yenə faiz hesablandığını gördüm.", "resolved", 33, 4, 4],
+    ["Nümunə Bank", "bank", "Bankomat kartı uddu, geri vermirlər", "Bankomat kartı saxladı. Filialda üç iş günü gözləməli olduğumu dedilər, bir həftə keçib.", "answered", 21, 3],
+    ["Nümunə Kuryer", "catdirilma", "Kuryer ünvana gəlmədən sifarişi ləğv etdi", "Bütün günü evdə gözlədim. Axşam sifarişin mənim tərəfimdən ləğv edildiyi yazıldı.", "resolved", 27, 4, 5],
+    ["Nümunə Kuryer", "catdirilma", "Qutu əzilmiş və açılmış vəziyyətdə gəldi", "Bağlama əzik idi, lent başqa rəngdə təkrar yapışdırılmışdı. İçindəki qabların ikisi sınıb.", "answered", 19, 3],
+    ["Nümunə Kuryer", "catdirilma", "Çatdırılma günü üç dəfə dəyişdirildi", "Hər səhər bu gün çatacağını yazırlar, axşam isə tarix sabaha keçir. Artıq dördüncü gündür.", "resolved", 16, 3, 4],
+    ["Nümunə Taksi", "taksi", "Sürücü sifarişi qəbul edib gəlmədi", "İyirmi dəqiqə gözlədim, maşın yerindən tərpənmədi. Ləğv edəndə məndən cərimə tutuldu.", "resolved", 22, 4, 4],
+    ["Nümunə Taksi", "taksi", "Unudulan əşya barədə cavab verən yoxdur", "Maşında çantam qalıb. Tətbiqdən yazdım, sürücü ilə əlaqə yaratmağın yolu göstərilmir.", "answered", 14, 4],
+    ["Nümunə Market", "market", "Vaxtı keçmiş süd satılıb", "Evdə baxanda süddə son istifadə tarixinin iki gün əvvəl bitdiyini gördüm. Qəbz də var.", "answered", 38, 5],
+    ["Nümunə Mobil", "mobil-operator", "Rayonda internet axşamlar işləmir", "Saat yeddidən sonra səhifə açılmır. Dəstək xətti telefonu söndürüb yandırmağı məsləhət görür.", "open", 44, 4],
+    ["Nümunə Mobil", "mobil-operator", "Tarif xəbərdarlıqsız bahalaşıb", "Aylıq paketin qiyməti artıb, nə mesaj gəlib, nə də zəng. Əvvəlki tarifə qayıtmağa icazə vermirlər.", "answered", 29, 3],
+    ["Nümunə Klinika", "tibb", "Analiz nəticəsi iki həftə gecikdi", "Nəticənin üç günə hazır olacağını demişdilər. Hər dəfə zəng edəndə sabah deyirlər.", "resolved", 18, 3, 5],
+    ["Nümunə Restoran", "yemek", "Hesaba sifariş etmədiyimiz yemək yazılıb", "Qəbzdə almadığımız iki yemək var idi. Düzəltmək üçün yarım saat gözlədik.", "resolved", 13, 2, 4],
   ];
+  // Hər sətir neçə gün əvvəl və harada yazılıb.
+  const DAYS = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 34, 6, 4, 12, 41, 8, 16, 66, 72, 98, 105, 131];
+  const PLACES = ["baki", "baki", "sumqayit", "baki", "gence", "baki", "seki", "lenkeran", "baki", "gence", "mingecevir", "baki", "sumqayit", "xacmaz", "naxcivan", "baki", "gence", "quba", "agdam", "sirvan", "susa", null];
   const brandId = (name, category) => {
     db.prepare("INSERT OR IGNORE INTO brands (name, slug, category) VALUES (?, ?, ?)").run(name, slugify(name), category);
     return db.prepare("SELECT id FROM brands WHERE slug = ?").get(slugify(name)).id;
@@ -37,19 +56,21 @@ if (!process.argv.includes("--sil")) {
   const comment = db.prepare("INSERT INTO comments (complaint_id, user_id, body, official, created_at) VALUES (?, ?, ?, ?, ?)");
   rows.forEach(([brand, category, title, body, status, views, mood, rating = null], i) => {
     const bid = brandId(brand, category);
-    const at = now - (i * 2 + 1) * DAY;
+    const at = now - DAYS[i] * DAY;
     const id = Number(
-      db.prepare("INSERT INTO complaints (user_id, brand_id, category, title, body, search, status, mood, rating, resolved_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(people[i % 6], bid, category, title, body, fold(`${brand} ${title} ${body}`), status, mood, rating, rating && at + 3 * DAY, at).lastInsertRowid
+      db.prepare("INSERT INTO complaints (user_id, brand_id, category, title, body, search, status, mood, rating, resolved_at, region, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(people[i % 6], bid, category, title, body, fold(`${brand} ${title} ${body}`), status, mood, rating, rating && Math.min(now, at + 3 * DAY), PLACES[i], at).lastInsertRowid
     );
     comment.run(id, people[(i + 1) % 6], "Eyni problem məndə də olub, nəticəni yazarsınız.", 0, at + DAY / 4);
     if (status !== "open") {
-      const rep = Number(addUser.run(`${brand} dəstək`, `rep${i}@demo.invalid`, "brand", bid, now - 60 * DAY).lastInsertRowid);
-      comment.run(id, rep, "Narahatlığa görə üzr istəyirik. Müraciətiniz araşdırılır, sizinlə əlaqə saxlayacağıq.", 1, at + (i + 2) * (DAY / 12));
+      if (!reps.has(bid)) reps.set(bid, Number(addUser.run(`${brand} dəstək`, `rep${bid}@demo.invalid`, "brand", bid, 1, now - 200 * DAY).lastInsertRowid));
+      const rep = reps.get(bid);
+      comment.run(id, rep, "Narahatlığa görə üzr istəyirik. Müraciətiniz araşdırılır, sizinlə əlaqə saxlayacağıq.", 1, at + ((i % 7) + 2) * (DAY / 14));
     }
     for (let v = 0; v < views; v++) db.prepare("INSERT INTO views VALUES (?, ?)").run(id, `demo-${v}`);
     for (let s = 1; s <= i % 4; s++) db.prepare("INSERT INTO supports VALUES (?, ?)").run(id, people[(i + s) % 6]);
   });
+  db.exec("UPDATE brands SET verified = 1 WHERE slug IN ('numune-bank', 'numune-kuryer', 'numune-taksi', 'numune-klinika')");
 }
 db.exec("COMMIT");
 console.log(process.argv.includes("--sil") ? "Nümunə məlumat silindi." : "Nümunə məlumat əlavə olundu.");

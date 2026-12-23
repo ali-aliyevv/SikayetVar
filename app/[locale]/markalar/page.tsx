@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
+import BrandName from '@components/BrandName'
 import MoodFace from '@components/MoodFace'
 import PageShell from '@components/PageShell'
 import PageTitle from '@components/PageTitle'
@@ -31,7 +32,7 @@ export default async function Page() {
                             <span className='flex items-center gap-4'>
                                 <MoodFace level={brandMood(b.total, b.resolved)} className='w-14' />
                                 <span className='min-w-0'>
-                                    <span className='block text-xl font-semibold leading-snug break-words'>{b.name}</span>
+                                    <span className='block text-xl font-semibold leading-snug break-words'><BrandName name={b.name} verified={b.verified} /></span>
                                     <span className='block text-muted'>{tCategory(b.category)}</span>
                                 </span>
                             </span>

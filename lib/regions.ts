@@ -1,0 +1,92 @@
+// Şəhər və rayonlar. x və y xəritədəki yeridir (MAP_BOX daxilində).
+// Ölkənin konturu: Natural Earth (public domain).
+export const REGIONS = [
+  { id: "baki", az: "Bakı", en: "Baku", ru: "Баку", x: 914, y: 358 },
+  { id: "sumqayit", az: "Sumqayıt", en: "Sumgait", ru: "Сумгаит", x: 872, y: 316 },
+  { id: "gence", az: "Gəncə", en: "Ganja", ru: "Гянджа", x: 293, y: 295 },
+  { id: "mingecevir", az: "Mingəçevir", en: "Mingachevir", ru: "Мингячевир", x: 415, y: 274 },
+  { id: "naftalan", az: "Naftalan", en: "Naftalan", ru: "Нафталан", x: 374, y: 335 },
+  { id: "sirvan", az: "Şirvan", en: "Shirvan", ru: "Ширван", x: 748, y: 467 },
+  { id: "yevlax", az: "Yevlax", en: "Yevlakh", ru: "Евлах", x: 433, y: 309 },
+  { id: "seki", az: "Şəki", en: "Shaki", ru: "Шеки", x: 436, y: 175 },
+  { id: "lenkeran", az: "Lənkəran", en: "Lankaran", ru: "Ленкорань", x: 728, y: 743 },
+  { id: "naxcivan", az: "Naxçıvan", en: "Nakhchivan", ru: "Нахчыван", x: 125, y: 636 },
+  { id: "xankendi", az: "Xankəndi", en: "Khankendi", ru: "Ханкенди", x: 362, y: 495 },
+  { id: "abseron", az: "Abşeron", en: "Absheron", ru: "Абшерон", x: 889, y: 349 },
+  { id: "agcabedi", az: "Ağcabədi", en: "Aghjabadi", ru: "Агджабеди", x: 488, y: 441 },
+  { id: "agdam", az: "Ağdam", en: "Aghdam", ru: "Агдам", x: 394, y: 455 },
+  { id: "agdas", az: "Ağdaş", en: "Aghdash", ru: "Агдаш", x: 491, y: 302 },
+  { id: "agdere", az: "Ağdərə", en: "Aghdara", ru: "Агдере", x: 373, y: 404 },
+  { id: "agstafa", az: "Ağstafa", en: "Aghstafa", ru: "Агстафа", x: 132, y: 193 },
+  { id: "agsu", az: "Ağsu", en: "Aghsu", ru: "Агсу", x: 654, y: 321 },
+  { id: "astara", az: "Astara", en: "Astara", ru: "Астара", x: 732, y: 807 },
+  { id: "babek", az: "Babək", en: "Babek", ru: "Бабек", x: 132, y: 650 },
+  { id: "balaken", az: "Balakən", en: "Balakan", ru: "Балакен", x: 300, y: 59 },
+  { id: "beyleqan", az: "Beyləqan", en: "Beylagan", ru: "Бейлаган", x: 516, y: 506 },
+  { id: "berde", az: "Bərdə", en: "Barda", ru: "Барда", x: 429, y: 367 },
+  { id: "bilesuvar", az: "Biləsuvar", en: "Bilasuvar", ru: "Билясувар", x: 681, y: 578 },
+  { id: "cebrayil", az: "Cəbrayıl", en: "Jabrayil", ru: "Джебраил", x: 412, y: 592 },
+  { id: "celilabad", az: "Cəlilabad", en: "Jalilabad", ru: "Джалилабад", x: 670, y: 636 },
+  { id: "culfa", az: "Culfa", en: "Julfa", ru: "Джульфа", x: 166, y: 692 },
+  { id: "daskesen", az: "Daşkəsən", en: "Dashkasan", ru: "Дашкесан", x: 243, y: 332 },
+  { id: "fuzuli", az: "Füzuli", en: "Fuzuli", ru: "Физули", x: 431, y: 546 },
+  { id: "gedebey", az: "Gədəbəy", en: "Gadabay", ru: "Гедабек", x: 196, y: 321 },
+  { id: "goranboy", az: "Goranboy", en: "Goranboy", ru: "Геранбой", x: 369, y: 312 },
+  { id: "goycay", az: "Göyçay", en: "Goychay", ru: "Гёйчай", x: 537, y: 302 },
+  { id: "goygol", az: "Göygöl", en: "Goygol", ru: "Гёйгёль", x: 286, y: 316 },
+  { id: "haciqabul", az: "Hacıqabul", en: "Hajigabul", ru: "Гаджигабул", x: 750, y: 444 },
+  { id: "imisli", az: "İmişli", en: "Imishli", ru: "Имишли", x: 594, y: 483 },
+  { id: "ismayilli", az: "İsmayıllı", en: "Ismayilli", ru: "Исмаиллы", x: 610, y: 270 },
+  { id: "kelbecer", az: "Kəlbəcər", en: "Kalbajar", ru: "Кельбаджар", x: 236, y: 430 },
+  { id: "kengerli", az: "Kəngərli", en: "Kangarli", ru: "Кенгерли", x: 73, y: 592 },
+  { id: "kurdemir", az: "Kürdəmir", en: "Kurdamir", ru: "Кюрдамир", x: 610, y: 372 },
+  { id: "qax", az: "Qax", en: "Gakh", ru: "Гах", x: 392, y: 124 },
+  { id: "qazax", az: "Qazax", en: "Gazakh", ru: "Газах", x: 118, y: 200 },
+  { id: "qebele", az: "Qəbələ", en: "Gabala", ru: "Габала", x: 557, y: 226 },
+  { id: "qobustan", az: "Qobustan", en: "Gobustan", ru: "Гобустан", x: 748, y: 330 },
+  { id: "quba", az: "Quba", en: "Guba", ru: "Губа", x: 673, y: 138 },
+  { id: "qubadli", az: "Qubadlı", en: "Gubadli", ru: "Губадлы", x: 332, y: 606 },
+  { id: "qusar", az: "Qusar", en: "Gusar", ru: "Гусар", x: 659, y: 122 },
+  { id: "lacin", az: "Laçın", en: "Lachin", ru: "Лачин", x: 327, y: 536 },
+  { id: "lerik", az: "Lerik", en: "Lerik", ru: "Лерик", x: 658, y: 738 },
+  { id: "masalli", az: "Masallı", en: "Masalli", ru: "Масаллы", x: 700, y: 678 },
+  { id: "neftcala", az: "Neftçala", en: "Neftchala", ru: "Нефтечала", x: 804, y: 597 },
+  { id: "oguz", az: "Oğuz", en: "Oghuz", ru: "Огуз", x: 489, y: 205 },
+  { id: "ordubad", az: "Ordubad", en: "Ordubad", ru: "Ордубад", x: 235, y: 705 },
+  { id: "saatli", az: "Saatlı", en: "Saatli", ru: "Саатлы", x: 649, y: 469 },
+  { id: "sabirabad", az: "Sabirabad", en: "Sabirabad", ru: "Сабирабад", x: 668, y: 451 },
+  { id: "salyan", az: "Salyan", en: "Salyan", ru: "Сальян", x: 757, y: 546 },
+  { id: "samux", az: "Samux", en: "Samukh", ru: "Самух", x: 302, y: 277 },
+  { id: "sederek", az: "Sədərək", en: "Sadarak", ru: "Садарак", x: 31, y: 520 },
+  { id: "siyezen", az: "Siyəzən", en: "Siyazan", ru: "Сиазань", x: 780, y: 203 },
+  { id: "sabran", az: "Şabran", en: "Shabran", ru: "Шабран", x: 758, y: 170 },
+  { id: "sahbuz", az: "Şahbuz", en: "Shahbuz", ru: "Шахбуз", x: 153, y: 590 },
+  { id: "samaxi", az: "Şamaxı", en: "Shamakhi", ru: "Шемаха", x: 696, y: 307 },
+  { id: "semkir", az: "Şəmkir", en: "Shamkir", ru: "Шамкир", x: 233, y: 261 },
+  { id: "serur", az: "Şərur", en: "Sharur", ru: "Шарур", x: 49, y: 557 },
+  { id: "susa", az: "Şuşa", en: "Shusha", ru: "Шуша", x: 362, y: 509 },
+  { id: "terter", az: "Tərtər", en: "Tartar", ru: "Тертер", x: 394, y: 374 },
+  { id: "tovuz", az: "Tovuz", en: "Tovuz", ru: "Товуз", x: 164, y: 224 },
+  { id: "ucar", az: "Ucar", en: "Ujar", ru: "Уджар", x: 521, y: 335 },
+  { id: "xacmaz", az: "Xaçmaz", en: "Khachmaz", ru: "Хачмаз", x: 727, y: 115 },
+  { id: "xizi", az: "Xızı", en: "Khizi", ru: "Хызы", x: 773, y: 242 },
+  { id: "xocali", az: "Xocalı", en: "Khojaly", ru: "Ходжалы", x: 369, y: 474 },
+  { id: "xocavend", az: "Xocavənd", en: "Khojavend", ru: "Ходжавенд", x: 426, y: 502 },
+  { id: "yardimli", az: "Yardımlı", en: "Yardimli", ru: "Ярдымлы", x: 626, y: 705 },
+  { id: "zaqatala", az: "Zaqatala", en: "Zagatala", ru: "Загатала", x: 343, y: 75 },
+  { id: "zengilan", az: "Zəngilan", en: "Zangilan", ru: "Зангелан", x: 344, y: 664 },
+  { id: "zerdab", az: "Zərdab", en: "Zardab", ru: "Зардаб", x: 532, y: 402 },
+] as const;
+export type Region = (typeof REGIONS)[number];
+export type RegionId = Region["id"];
+
+export const regionById = (id: string | null | undefined): Region | undefined => REGIONS.find((r) => r.id === id);
+export const isRegion = (id: string): id is RegionId => !!regionById(id);
+
+/** Seçim siyahısı üçün: adlar dilin əlifba sırası ilə (yalnız serverdə, Chrome "az" sırasını bilmir). */
+export const regionOptions = (locale: "az" | "en" | "ru") =>
+  REGIONS.map((r) => ({ id: r.id as string, name: r[locale] as string })).sort((a, b) => a.name.localeCompare(b.name, locale));
+
+export const MAP_BOX = "0 0 1056 834";
+export const MAP_PATH =
+  "M49 202L56 204L58 210L55 216L49 214L45 207L46 204ZM53 154L97 118L102 116L108 117L123 123L134 122L143 130L168 140L184 144L184 145L178 148L174 153L185 165L197 173L224 182L232 183L237 183L250 176L267 175L270 176L288 194L302 200L310 209L317 211L322 201L325 199L336 199L339 195L341 179L343 173L348 167L349 161L352 159L351 155L341 141L339 140L337 141L334 135L308 122L300 115L296 114L285 107L280 98L279 89L274 79L272 79L268 84L264 80L261 70L261 58L263 50L266 46L282 47L287 44L299 28L306 15L322 17L325 19L327 23L325 32L327 36L330 39L333 39L342 32L353 29L360 24L365 41L380 54L389 56L394 66L402 74L407 81L411 92L425 89L429 90L431 93L434 104L439 109L448 125L449 143L453 151L473 161L495 164L503 174L507 174L517 168L534 176L553 175L564 171L566 168L564 160L564 156L571 149L575 139L580 140L583 137L593 114L599 111L619 107L649 87L656 76L664 55L686 25L699 36L715 57L724 66L724 72L736 86L743 100L750 104L759 119L765 121L768 125L784 158L789 187L792 191L795 208L803 222L831 255L840 260L843 259L855 270L850 289L850 293L855 301L864 308L876 309L889 318L905 322L909 322L926 317L947 318L950 324L957 331L979 338L986 352L997 359L1001 368L1006 402L994 384L985 377L978 374L960 370L947 372L938 378L934 378L929 372L919 367L909 375L910 380L905 385L898 389L886 392L876 398L862 403L849 415L847 417L848 431L838 435L837 438L837 443L846 455L837 463L835 468L839 482L834 489L835 497L831 500L830 503L831 512L835 520L828 525L817 541L811 564L811 570L813 574L831 592L833 596L831 607L833 610L825 603L827 611L833 616L833 618L828 617L824 610L815 604L808 607L804 613L802 620L803 646L794 681L781 691L774 693L769 689L770 683L772 681L782 678L785 674L787 665L784 661L781 659L773 659L771 645L768 642L764 641L754 642L751 649L751 655L748 656L749 673L752 677L747 700L742 710L737 716L731 714L732 730L736 741L738 816L721 813L709 822L700 826L691 825L660 784L657 773L653 773L643 777L638 777L632 770L624 763L623 749L597 736L585 726L582 719L582 710L592 701L594 697L626 691L634 686L636 681L638 674L631 660L629 657L618 653L608 643L604 637L602 622L605 616L610 611L627 605L637 599L643 597L634 581L622 570L592 534L582 524L576 521L574 524L569 526L552 527L538 540L514 554L504 564L486 570L478 574L458 597L424 613L410 640L398 647L388 645L383 646L378 651L373 660L366 665L361 675L344 686L333 706L327 710L320 712L313 696L313 690L317 679L316 665L314 658L299 647L299 639L303 635L309 637L320 642L330 636L336 635L333 630L321 620L317 610L295 597L293 590L295 584L301 580L316 577L318 575L316 566L323 560L322 556L317 551L314 550L299 551L290 541L284 541L272 547L265 548L262 547L253 534L243 530L237 525L230 511L225 507L205 498L197 490L188 471L184 467L179 464L160 462L155 460L154 454L165 447L195 452L207 451L209 449L213 434L217 430L223 420L226 403L218 393L216 391L205 392L197 384L156 361L146 351L140 338L133 332L131 322L121 312L118 306L118 296L123 289L130 283L151 273L155 268L158 253L148 250L137 237L128 232L126 230L127 217L112 223L107 222L100 219L92 218L74 203L72 210L65 207L62 203L64 196L82 196L88 192L88 188L76 178L62 177L58 175L59 168ZM253 716L241 714L230 709L192 700L179 695L164 695L147 692L130 683L128 681L128 671L122 668L120 659L113 653L115 649L114 647L107 644L107 638L102 640L84 634L79 635L76 620L68 603L53 588L50 588L44 584L44 582L46 579L39 572L32 544L28 541L30 540L25 539L18 537L13 522L18 520L39 517L51 509L58 506L64 509L77 526L80 534L77 548L79 551L82 554L88 552L93 547L99 546L107 561L119 563L129 571L137 570L156 558L178 553L188 554L193 560L194 581L188 594L186 599L188 602L198 605L209 615L222 622L227 627L227 629L221 638L220 644L225 656L230 662L243 696ZM90 228L85 228L85 222L92 226ZM1047 383L1041 383L1038 381L1037 375L1040 376L1045 375L1047 377ZM1006 360L999 360L1001 355L995 347L995 341L999 341L1001 348L1007 356Z";

@@ -1,9 +1,9 @@
 'use client'
 import { startTransition, useActionState } from 'react'
 import { unstable_rethrow } from 'next/navigation'
-import type { ErrorCode, FormState } from '@app/actions'
+import type { ErrorCode, FormState } from '@lib/form'
 
-type State = { error: ErrorCode | 'network' } | null
+type State = { error?: ErrorCode | 'network', done?: true } | null
 
 // <form action> xəta olanda da sahələri boşaldır; onSubmit yazılan mətni saxlayır.
 export default function useForm(serverAction: (state: FormState, form: FormData) => Promise<FormState>) {

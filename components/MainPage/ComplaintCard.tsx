@@ -1,12 +1,12 @@
 import { useLocale, useTranslations } from 'next-intl'
 import MoodFace from '@components/MoodFace'
 import StatusBadge from '@components/StatusBadge'
-import { CommentIcon, EyeIcon } from '@components/icons'
+import { CommentIcon, EyeIcon, HandsIcon, VerifiedIcon } from '@components/icons'
 import { complaintMood } from '@lib/mood'
 import type { Complaint } from '@lib/queries'
 import { counted, formatNumber, initial } from '@lib/site'
 
-export type CardData = Pick<Complaint, 'author' | 'views' | 'comments' | 'title' | 'body' | 'brand' | 'status' | 'mood'>
+export type CardData = Pick<Complaint, 'author' | 'views' | 'comments' | 'supports' | 'brand_verified' | 'title' | 'body' | 'brand' | 'status' | 'mood'>
 
 // Kartın içi. Həm siyahılarda, həm də şikayət yazarkən canlı önizləmədə istifadə olunur.
 export default function ComplaintCard({ complaint, time }: { complaint: CardData, time: string }) {
@@ -27,6 +27,13 @@ export default function ComplaintCard({ complaint, time }: { complaint: CardData
                         <EyeIcon className='w-4 h-4 shrink-0' />
                         <span className='sr-only'>{t('views', counted(complaint.views, locale))}</span>
                         <span aria-hidden='true'>{formatNumber(complaint.views, locale)}</span>
+                        {complaint.supports > 0 && (
+                            <>
+                                <HandsIcon className='w-4 h-4 shrink-0 ml-1' />
+                                <span className='sr-only'>{t('supports', counted(complaint.supports, locale))}</span>
+                                <span aria-hidden='true'>{formatNumber(complaint.supports, locale)}</span>
+                            </>
+                        )}
                         <span className='truncate before:content-["·"] before:mr-1.5'>{time}</span>
                     </p>
                 </div>
@@ -37,7 +44,7 @@ export default function ComplaintCard({ complaint, time }: { complaint: CardData
             <p className='mt-3 font-semibold leading-snug line-clamp-2 break-words'>{complaint.title}</p>
             <p className='mt-1 text-[15px] leading-snug text-muted line-clamp-2 break-words'>{complaint.body}</p>
             <div className='mt-auto pt-2 flex items-center justify-between gap-3'>
-                <span className='text-rosetext font-bold truncate'>{complaint.brand}</span>
+                <span className='flex items-center gap-1.5 min-w-0 text-rosetext font-bold'><span className='truncate'>{complaint.brand}</span>{!!complaint.brand_verified && <VerifiedIcon className='w-4 h-4 shrink-0 text-iris' />}</span>
                 <StatusBadge status={complaint.status} />
             </div>
         </>

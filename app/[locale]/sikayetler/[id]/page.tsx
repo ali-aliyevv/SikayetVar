@@ -2,9 +2,12 @@ import { ViewTransition } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
-import { deleteComment, reopenComplaint, toggleHidden } from '@app/actions'
-import { DeleteButton, ResolveButton, ShareButton, SupportButton } from '@components/ComplaintActions'
+import { deleteComment, reopenComplaint } from '@app/actions'
+import { toggleHidden } from '@app/admin-actions'
+import BrandName from '@components/BrandName'
+import { DeleteButton, ReportButton, ResolveButton, ShareButton, SupportButton } from '@components/ComplaintActions'
 import { CommentForm, SubmitButton } from '@components/Forms'
+import Gallery from '@components/Gallery'
 import LiveFace from '@components/LiveFace'
 import Minicomplaint from '@components/MainPage/Minicomplaint'
 import MoodFace from '@components/MoodFace'
@@ -12,12 +15,13 @@ import PageShell from '@components/PageShell'
 import StatusBadge from '@components/StatusBadge'
 import VisitPing from '@components/VisitPing'
 import CategoryIcon from '@components/icons/CategoryIcon'
-import { BackIcon, CheckIcon, StarIcon } from '@components/icons'
+import { BackIcon, CheckIcon, FileIcon, HandsIcon, PinIcon, StarIcon } from '@components/icons'
 import { Link } from '@i18n/navigation'
 import { currentUser } from '@lib/auth'
 import { get } from '@lib/db'
 import { brandMood, complaintMood } from '@lib/mood'
-import { brandBySlug, commentsFor, complaintById, relatedComplaints } from '@lib/queries'
+import { brandBySlug, commentsFor, complaintById, imagesFor, relatedComplaints } from '@lib/queries'
+import { regionById } from '@lib/regions'
 import { counted, duration, initial } from '@lib/site'
 
 type Props = { params: Promise<{ id: string }> }
@@ -51,6 +55,8 @@ export default async function Page({ params }: Props) {
     const comments = commentsFor(complaint.id)
     const related = relatedComplaints(complaint, 3)
     const brand = brandBySlug(complaint.brand_slug)!
+    const images = imagesFor(complaint.id)
+    const region = regionById(complaint.region)
     const isOwner = user?.id === complaint.user_id
     const resolved = complaint.status === 'resolved'
     const mood = complaintMood(complaint)
@@ -96,27 +102,38 @@ export default async function Page({ params }: Props) {
 
                         <h1 className='text-[clamp(1.6rem,3.4vw,2.5rem)] font-bold mt-8 break-words'>{complaint.title}</h1>
                         <p className='flex flex-wrap items-center gap-x-5 gap-y-1 mt-4'>
-                            <Link href={`/markalar/${complaint.brand_slug}`} className='text-rosetext font-bold hover:underline underline-offset-4 py-1.5'>{complaint.brand}</Link>
+                            <Link href={`/markalar/${complaint.brand_slug}`} className='text-rosetext font-bold hover:underline underline-offset-4 py-1.5'><BrandName name={complaint.brand} verified={complaint.brand_verified} /></Link>
                             <Link href={`/sikayetler?category=${complaint.category}`} className='inline-flex items-center gap-2 text-muted hover:text-ink transition-colors py-1.5'>
                                 <CategoryIcon name={complaint.category} className='h-5' /> {tCategory(complaint.category)}
                             </Link>
+                            {region && (
+                                <Link href={`/sikayetler?region=${region.id}`} className='inline-flex items-center gap-1.5 text-muted hover:text-ink transition-colors py-1.5'>
+                                    <PinIcon /> {region[locale]}
+                                </Link>
+                            )}
                         </p>
                         <p className='mt-6 text-lg leading-8 whitespace-pre-line break-words max-w-prose'>{complaint.body}</p>
+                        {images.length > 0 && <Gallery images={images} />}
+                        {complaint.supports > 0 && (
+                            <p className='flex items-center gap-2.5 mt-8 font-medium'><HandsIcon filled className='w-5 h-5 shrink-0 text-rosetext' /> {t('supporters', counted(complaint.supports, locale))}</p>
+                        )}
 
-                        <div className='flex flex-wrap items-center gap-3 mt-10'>
+                        <div className='flex flex-wrap items-center gap-3 mt-7'>
                             {isOwner && (resolved
                                 ? <form action={reopenComplaint}>{id}<SubmitButton className='graybutton'>{t('reopen')}</SubmitButton></form>
                                 : <ResolveButton id={complaint.id} />)}
                             {!isOwner && <SupportButton id={complaint.id} supported={supported} count={complaint.supports} signedIn={!!user} />}
                             <ShareButton title={`${complaint.brand}: ${complaint.title}`} />
+                            {isOwner && !resolved && <Link href={`/sikayetler/${complaint.id}/erize`} className='graybutton'><FileIcon /> {t('letter')}</Link>}
                             {isOwner && <DeleteButton id={complaint.id} />}
+                            {user && !isOwner && user.role !== 'admin' && <ReportButton id={complaint.id} />}
                             {user?.role === 'admin' && (
                                 <form action={toggleHidden}>{id}
                                     <SubmitButton className='graybutton'>{complaint.hidden ? t('show') : t('hide')}</SubmitButton>
                                 </form>
                             )}
                         </div>
-                        {isOwner && complaint.supports > 0 && <p className='mt-5 text-muted'>{t('supporters', counted(complaint.supports, locale))}</p>}
+                        {isOwner && complaint.status === 'open' && Date.now() - complaint.created_at > 7 * 86400000 && <p className='mt-5 text-muted max-w-prose'>{t('letterHint')}</p>}
                     </article>
                 </ViewTransition>
 
@@ -146,7 +163,7 @@ export default async function Page({ params }: Props) {
                         <span className='flex items-center gap-4'>
                             <MoodFace level={brandMood(brand.total, brand.resolved)} className='w-14' />
                             <span className='min-w-0'>
-                                <span className='block font-bold text-lg leading-snug break-words'>{brand.name}</span>
+                                <span className='block font-bold text-lg leading-snug break-words'><BrandName name={brand.name} verified={brand.verified} /></span>
                                 <span className='block text-muted'>{tBrand('complaints', counted(brand.total, locale))}</span>
                             </span>
                         </span>
@@ -164,14 +181,15 @@ export default async function Page({ params }: Props) {
                                 <p className='text-sm text-muted'>{date(m.created_at)}</p>
                             </div>
                             <p className='mt-2 whitespace-pre-line break-words max-w-prose'>{m.body}</p>
-                            {user && (user.id === m.user_id || user.role === 'admin') && (
+                            {user && (user.id === m.user_id || user.role === 'admin' ? (
                                 <form action={deleteComment}>
                                     <input type='hidden' name='commentId' value={m.id} />
                                     <button className='text-sm underline underline-offset-4 text-muted min-h-11'>{t('delete')}</button>
                                 </form>
-                            )}
+                            ) : <ReportButton id={complaint.id} commentId={m.id} className='inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink transition-colors min-h-11 mt-1' />)}
                         </div>
                     ))}
+                    <div id='cavab' className='scroll-mt-28' />
                     {user
                         ? <CommentForm key={comments.length} id={complaint.id} official={user.role === 'brand' && user.brand_id === complaint.brand_id} />
                         : <p className='mt-6'>{t.rich('login', { link: (text) => <Link className='text-rosetext font-bold underline underline-offset-4' href={`/giris?next=/sikayetler/${complaint.id}`}>{text}</Link> })}</p>}

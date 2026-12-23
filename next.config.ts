@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackRustReactCompiler: true,
     agentUpgrade: false,
+    // Şikayətə əlavə olunan şəkillər üçün (brauzer onları göndərməzdən əvvəl kiçildir).
+    serverActions: { bodySizeLimit: "9mb" },
   },
 };
 

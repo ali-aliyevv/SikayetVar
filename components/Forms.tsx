@@ -2,8 +2,10 @@
 import { useEffect, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { addComment, assignBrand, login, register } from '@app/actions'
-import { EyeIcon } from '@components/icons'
+import { requestReset, resendVerification, resetPassword, verifyEmail } from '@app/account-actions'
+import { addComment, login, register } from '@app/actions'
+import { Link } from '@i18n/navigation'
+import { CheckIcon, EyeIcon } from '@components/icons'
 import useForm from '@components/useForm'
 
 export function SubmitButton({ children, className = 'pinkbutton', busy = false }: { children: React.ReactNode, className?: string, busy?: boolean }) {
@@ -17,7 +19,16 @@ export const useScrollTopOnLeave = () => useEffect(() => () => window.scrollTo(0
 
 export function ErrorText({ state }: { state: ReturnType<typeof useForm>['state'] }) {
     const t = useTranslations('Errors')
-    return <p role='alert' className={state ? 'errortext text-bad' : 'hidden'}>{state && t(state.error)}</p>
+    return <p role='alert' className={state?.error ? 'errortext text-bad' : 'hidden'}>{state?.error && t(state.error)}</p>
+}
+
+/** Forma uğurla göndəriləndə görünən təsdiq mətni. */
+export function DoneText({ show, children }: { show?: boolean, children: React.ReactNode }) {
+    return (
+        <div role='status' className={show ? 'contents' : 'hidden'}>
+            {show && <p className='flex items-center gap-2 text-good animate-rise'><CheckIcon className='w-5 h-5 shrink-0' /> <span>{children}</span></p>}
+        </div>
+    )
 }
 
 function PasswordField({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -52,6 +63,7 @@ export function LoginForm({ next }: { next: string }) {
             <PasswordField label={t('password')} autoComplete='current-password' />
             <ErrorText state={state} />
             <SubmitButton busy={busy} className='pinkbutton min-h-12'>{t('login')}</SubmitButton>
+            <Link href='/sifre-berpasi' className='self-center text-muted underline underline-offset-4 py-1.5'>{t('forgot')}</Link>
         </form>
     )
 }
@@ -66,6 +78,13 @@ export function RegisterForm({ next }: { next: string }) {
             <label>{t('name')}<input className='field' name='name' autoComplete='nickname' minLength={2} maxLength={40} required /></label>
             <label>{t('emailHint')}<input className='field' type='email' name='email' autoComplete='email' required /></label>
             <PasswordField label={t('newPassword')} autoComplete='new-password' minLength={8} />
+            <label className='flex items-start gap-3 text-[15px] leading-snug'>
+                <input type='checkbox' name='terms' className='checkbox' required />
+                <span>{t.rich('terms', {
+                    terms: (text) => <Link href='/qaydalar' target='_blank' className='underline underline-offset-4'>{text}</Link>,
+                    privacy: (text) => <Link href='/mexfilik' target='_blank' className='underline underline-offset-4'>{text}</Link>,
+                })}</span>
+            </label>
             <ErrorText state={state} />
             <SubmitButton busy={busy} className='pinkbutton min-h-12'>{t('register')}</SubmitButton>
         </form>
@@ -87,19 +106,59 @@ export function CommentForm({ id, official }: { id: number, official: boolean })
     )
 }
 
-export function AssignBrandForm({ brands }: { brands: { id: number, name: string }[] }) {
+/** Şifrəni unudanlar: e-poçta link göndərilir. */
+export function ForgotForm() {
     const t = useTranslations('Forms')
-    const { state, busy, onSubmit } = useForm(assignBrand)
+    const { state, busy, onSubmit } = useForm(requestReset)
+    if (state?.done) return <DoneText show>{t('resetSent')}</DoneText>
     return (
-        <form method='post' onSubmit={onSubmit} className='flex flex-wrap items-end gap-4 mt-6'>
-            <label className='w-full sm:w-72'>{t('userEmail')}<input className='field' type='email' name='email' required /></label>
-            <label className='w-full sm:w-72'>{t('brand')}
-                <select className='field' name='brand'>
-                    <option value=''>{t('noBrand')}</option>
-                    {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-            </label>
-            <SubmitButton busy={busy} className='pinkbutton min-h-12'>{t('save')}</SubmitButton>
+        <form method='post' onSubmit={onSubmit} className='flex flex-col gap-5'>
+            <label>{t('email')}<input className='field' type='email' name='email' autoComplete='email' required /></label>
+            <ErrorText state={state} />
+            <SubmitButton busy={busy} className='pinkbutton min-h-12'>{t('sendLink')}</SubmitButton>
+        </form>
+    )
+}
+
+export function ResetForm({ token }: { token: string }) {
+    const t = useTranslations('Forms')
+    const { state, busy, onSubmit } = useForm(resetPassword)
+    useScrollTopOnLeave()
+    return (
+        <form method='post' onSubmit={onSubmit} className='flex flex-col gap-5'>
+            <input type='hidden' name='token' value={token} />
+            <PasswordField label={t('newPassword')} autoComplete='new-password' minLength={8} />
+            <ErrorText state={state} />
+            {state?.error === 'linkExpired' && <Link href='/sifre-berpasi' className='underline underline-offset-4 py-1.5'>{t('newLink')}</Link>}
+            <SubmitButton busy={busy} className='pinkbutton min-h-12'>{t('savePassword')}</SubmitButton>
+        </form>
+    )
+}
+
+export function VerifyForm({ token }: { token: string }) {
+    const t = useTranslations('Forms')
+    const { state, busy, onSubmit } = useForm(verifyEmail)
+    if (state?.done) return (
+        <div className='grid gap-6 justify-items-start'>
+            <DoneText show>{t('verified')}</DoneText>
+            <Link href='/sikayet-yaz' className='pinkbutton'>{t('goWrite')}</Link>
+        </div>
+    )
+    return (
+        <form method='post' onSubmit={onSubmit} className='flex flex-col gap-5'>
+            <input type='hidden' name='token' value={token} />
+            <ErrorText state={state} />
+            <SubmitButton busy={busy} className='pinkbutton min-h-12'>{t('verify')}</SubmitButton>
+        </form>
+    )
+}
+
+export function ResendForm() {
+    const t = useTranslations('Forms')
+    const { state, busy, onSubmit } = useForm(resendVerification)
+    return (
+        <form method='post' onSubmit={onSubmit} className='flex flex-wrap items-center gap-4'>
+            {state?.done ? <DoneText show>{t('linkSent')}</DoneText> : <SubmitButton busy={busy} className='graybutton'>{t('resend')}</SubmitButton>}
             <ErrorText state={state} />
         </form>
     )

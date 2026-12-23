@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { brandMood, faceOf } from "../lib/mood.ts";
 import { findPrivate, isCardNumber, maskPrivate } from "../lib/privacy.ts";
-import { fold, slugify } from "../lib/schema.mjs";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { toCsv } from "../lib/csv.ts";
+import { lastMonths, monthRange } from "../lib/month.ts";
+import { MAP_BOX, REGIONS } from "../lib/regions.ts";
+import { fold, openDatabase, slugify } from "../lib/schema.mjs";
 import { duration, formatNumber } from "../lib/site.ts";
 
 const kinds = (text: string) => findPrivate(text).map((m) => m.kind);
@@ -43,6 +50,49 @@ test("əhval həmişə mövcud üzə düşür", () => {
   for (const level of [-3, 0, 2.4, 5, 99]) assert.match(faceOf(level).mouth, /^M\d/);
   assert.equal(brandMood(4, 4), 0);
   assert.equal(brandMood(4, 0), 5);
+});
+
+test("aylar Bakı vaxtı ilə başlayıb bitir", () => {
+  assert.equal(monthRange("2026-13"), undefined);
+  assert.equal(monthRange("../2026-12"), undefined);
+  const december = monthRange("2026-12")!;
+  assert.equal(new Date(december.from).toISOString(), "2026-11-30T20:00:00.000Z");
+  assert.equal(new Date(december.to).toISOString(), "2026-12-31T20:00:00.000Z");
+  // Bakıda artıq yanvardır, UTC-də hələ dekabr.
+  assert.deepEqual(lastMonths(3, Date.parse("2026-12-31T21:00:00Z")).map((m) => m.month), ["2026-11", "2026-12", "2027-01"]);
+});
+
+test("CSV-də düstur işə düşmür", () => {
+  assert.equal(toCsv([["=1+1", 'de "bu"', 5, null]]), '\ufeff"\'=1+1";"de ""bu""";"5";""\r\n');
+});
+
+test("rayonlar təkrarlanmır və xəritənin içindədir", () => {
+  const [, , width, height] = MAP_BOX.split(" ").map(Number);
+  assert.equal(new Set(REGIONS.map((r) => r.id)).size, REGIONS.length);
+  for (const r of REGIONS) assert.ok(r.x > 0 && r.x < width && r.y > 0 && r.y < height, r.id);
+});
+
+test("köhnə baza məlumat itirmədən yenilənir", () => {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), "sv-")), "kohne.db");
+  const old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE brands (id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, category TEXT NOT NULL);
+    CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'user', brand_id INTEGER, created_at INTEGER NOT NULL);
+    INSERT INTO brands VALUES (1, 'Marka', 'marka', 'bank');
+    INSERT INTO users VALUES (1, 'Ali', 'a@b.az', 'x', 'admin', NULL, 5), (2, 'Rep', 'r@b.az', 'y', 'brand', 1, 6);`);
+  old.close();
+  const before = process.env.DATABASE_PATH;
+  process.env.DATABASE_PATH = file;
+  const db = openDatabase();
+  if (before === undefined) delete process.env.DATABASE_PATH;
+  else process.env.DATABASE_PATH = before;
+  const users = db.prepare("SELECT name, password_hash, role, created_at, notify_email, blocked_at, brand_owner FROM users ORDER BY id").all().map((u: object) => ({ ...u }));
+  assert.deepEqual(users, [
+    { name: "Ali", password_hash: "x", role: "admin", created_at: 5, notify_email: 1, blocked_at: null, brand_owner: 0 },
+    { name: "Rep", password_hash: "y", role: "brand", created_at: 6, notify_email: 1, blocked_at: null, brand_owner: 1 },
+  ]);
+  assert.equal(db.prepare("SELECT plan FROM brands").get().plan, "free");
+  db.close();
 });
 
 test("tərcümələrin açarları və dəyişənləri eynidir", () => {

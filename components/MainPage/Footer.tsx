@@ -45,7 +45,12 @@ function Footer() {
                         </div>
                     </div>
                 </div>
-                <div className='mt-12'>
+                <ul className='flex flex-wrap gap-x-7 gap-y-1 mt-10'>
+                    {([['/reytinq', 'ranking'], ['/xerite', 'map'], ['/markalar-ucun', 'business'], ['/haqqimizda', 'about'], ['/qaydalar', 'terms'], ['/mexfilik', 'privacy']] as const).map(([href, key]) => (
+                        <li key={href}><Link href={href} className='block py-1.5'>{t(key)}</Link></li>
+                    ))}
+                </ul>
+                <div className='mt-10'>
                     <img src={FooterLogo.src} alt='' width={208} height={69} className='-ml-1' loading='lazy' />
                     <p className='mt-2'>ŞikayətVar — ©{new Date().getFullYear()}</p>
                 </div>

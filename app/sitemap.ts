@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function sitemap(): MetadataRoute.Sitemap {
   const complaints = all<{ id: number; created_at: number }>("SELECT id, created_at FROM complaints WHERE hidden = 0 ORDER BY id DESC LIMIT 10000");
   const pages = [
-    ...["/", "/sikayetler", "/markalar", "/haqqimizda"].map((href) => ({ href, lastModified: undefined })),
+    ...["/", "/sikayetler", "/markalar", "/xerite", "/markalar-ucun", "/haqqimizda", "/qaydalar", "/mexfilik"].map((href) => ({ href, lastModified: undefined })),
     ...listBrands().map((b) => ({ href: `/markalar/${b.slug}`, lastModified: undefined })),
     ...complaints.map((c) => ({ href: `/sikayetler/${c.id}`, lastModified: new Date(c.created_at) })),
   ];

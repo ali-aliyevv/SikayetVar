@@ -42,7 +42,7 @@ export default async function RootLayout({ children, params }: Props & { childre
     const theme = (await cookies()).get('sv_theme')?.value
     const t = await getTranslations('Nav')
     // Yalnız serverdə işlənən mətnlər brauzerə göndərilmir.
-    const { Meta, About, Admin, Profile, Brands, List, Footer: _, ...messages } = await getMessages()
+    const { Meta, About, Admin, Profile, Brands, List, Footer: _, Account, Notices, Mail, Terms, Privacy, Ranking, Business, Dashboard, ...messages } = await getMessages()
 
     return (
         <html lang={locale} className={onest.variable} data-theme={theme === 'dark' || theme === 'light' ? theme : undefined}>

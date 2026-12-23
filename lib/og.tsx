@@ -24,7 +24,7 @@ export async function shareImage({ top, title, bottom, mood }: { top: string; ti
         <div style={{ display: "flex", flex: 1, background: "#ffffff", borderRadius: 44, padding: "52px 56px", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%", width: 700 }}>
             <div style={{ fontSize: 34, color: "#D11F45" }}>{top}</div>
-            <div style={{ fontSize: title.length > 60 ? 54 : 68, fontWeight: 800, lineHeight: 1.12, letterSpacing: "-0.02em", color: "#17141F" }}>
+            <div style={{ fontSize: title.length > 60 ? 54 : 68, fontWeight: 800, lineHeight: 1.12, whiteSpace: "pre-wrap", letterSpacing: "-0.02em", color: "#17141F" }}>
               {title}
             </div>
             <div style={{ fontSize: 30, color: "#5D5969" }}>{bottom}</div>

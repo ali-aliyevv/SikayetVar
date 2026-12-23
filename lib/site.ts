@@ -7,6 +7,16 @@ export const STATUSES = ["open", "answered", "resolved"] as const;
 export type Status = (typeof STATUSES)[number];
 export const isStatus = (value: string): value is Status => (STATUSES as readonly string[]).includes(value);
 
+export const REPORT_REASONS = ["insult", "false", "private", "spam", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const MAX_IMAGES = 4;
+/** Pro paketdə markanın komandasında ola bilən əməkdaş sayı. */
+export const TEAM_LIMIT = 5;
+
+// Qaydalar və məxfilik səhifələrində göstərilən əlaqə e-poçtu; boş olanda göstərilmir.
+export const CONTACT_EMAIL = "";
+
 // Sosial şəbəkə səhifələri açılanda linkləri bura yazın; boş olanda ikon link olmur.
 export const SOCIAL = { instagram: "", facebook: "", twitter: "" };
 

@@ -3,19 +3,21 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { createComplaint } from '@app/actions'
 import { ErrorText, SubmitButton, useScrollTopOnLeave } from '@components/Forms'
+import ImagePicker from '@components/ImagePicker'
 import LiveFace from '@components/LiveFace'
 import ComplaintCard from '@components/MainPage/ComplaintCard'
 import CategoryIcon from '@components/icons/CategoryIcon'
 import { ShieldIcon } from '@components/icons'
+import VoiceButton from '@components/VoiceButton'
 import useForm from '@components/useForm'
 import { DEFAULT_MOOD, faceOf, MOODS } from '@lib/mood'
 import { findPrivate, maskPrivate } from '@lib/privacy'
 import { CATEGORIES, type Category } from '@lib/site'
 
 const KEY = 'sv_draft'
-const EMPTY = { brand: '', category: '' as Category | '', title: '', body: '', mood: DEFAULT_MOOD }
+const EMPTY = { brand: '', category: '' as Category | '', title: '', body: '', region: '', mood: DEFAULT_MOOD }
 
-export default function ComplaintForm({ brands, brand = '', author }: { brands: { name: string, category: Category }[], brand?: string, author: string }) {
+export default function ComplaintForm({ brands, regions, brand = '', author }: { brands: { name: string, category: Category }[], regions: { id: string, name: string }[], brand?: string, author: string }) {
     const t = useTranslations('Write')
     const tCategory = useTranslations('Categories')
     const tMood = useTranslations('Mood')
@@ -46,6 +48,9 @@ export default function ComplaintForm({ brands, brand = '', author }: { brands: 
         } catch { }
     }
 
+    // Danışılan mətn yazılanın sonuna əlavə olunur.
+    const setDraftBody = (said: string) => update({ body: `${draft.body.trimEnd()}${draft.body.trim() ? ' ' : ''}${said}`.slice(0, 5000) })
+
     function clear() {
         localStorage.removeItem(KEY)
         setDraft(EMPTY)
@@ -60,7 +65,7 @@ export default function ComplaintForm({ brands, brand = '', author }: { brands: 
     const secrets = [...new Set(findPrivate(`${draft.title}\n${draft.body}`).map((m) => m.kind))]
 
     return (
-        <div className='grid lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] gap-8 xl:gap-12 items-start'>
+        <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] gap-8 xl:gap-12 items-start'>
             <form method='post' onSubmit={onSubmit} className='graycard p-5 sm:p-8 flex flex-col gap-8'>
                 <label>{t('brand')}
                     <input
@@ -97,6 +102,7 @@ export default function ComplaintForm({ brands, brand = '', author }: { brands: 
                         <span className='text-sm text-muted tabular-nums' aria-hidden='true'>{draft.body.length} / 5000</span>
                     </div>
                     <textarea id='body' className='field field-sizing-content min-h-48 max-h-[70vh]' name='body' value={draft.body} onChange={(e) => update({ body: e.target.value })} rows={7} minLength={30} maxLength={5000} placeholder={t('bodyPlaceholder')} aria-describedby='public' required />
+                    <VoiceButton onText={(said) => setDraftBody(said)} />
                     <p id='public' className='mt-2 text-sm text-muted'>{t('publicNote')}</p>
                     <div role='status'>
                         {secrets.length > 0 && (
@@ -125,6 +131,15 @@ export default function ComplaintForm({ brands, brand = '', author }: { brands: 
                     </div>
                 </div>
 
+                <ImagePicker />
+
+                <label>{t('region')}
+                    <select className='field' name='region' value={draft.region} onChange={(e) => update({ region: e.target.value })}>
+                        <option value=''>{t('noRegion')}</option>
+                        {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </select>
+                </label>
+
                 <ErrorText state={state} />
                 <div className='flex flex-wrap items-center gap-x-6 gap-y-3'>
                     <SubmitButton busy={busy} className='pinkbutton min-h-12 px-8'>{t('submit')}</SubmitButton>
@@ -142,7 +157,7 @@ export default function ComplaintForm({ brands, brand = '', author }: { brands: 
                     <ComplaintCard
                         time={tCard('now')}
                         complaint={{
-                            author, mood: draft.mood, status: 'open', views: 0, comments: 0,
+                            author, mood: draft.mood, status: 'open', views: 0, comments: 0, supports: 0, brand_verified: 0,
                             brand: draft.brand.trim() || t('sampleBrand'),
                             title: draft.title.trim() || t('sampleTitle'),
                             body: draft.body.trim() || t('sampleBody'),

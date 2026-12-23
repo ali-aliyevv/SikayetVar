@@ -1,16 +1,17 @@
 'use client'
 import { useId, useOptimistic, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { deleteComplaint, resolveComplaint, toggleSupport } from '@app/actions'
-import { SubmitButton } from '@components/Forms'
+import { deleteComplaint, reportContent, resolveComplaint, toggleSupport } from '@app/actions'
+import { DoneText, ErrorText, SubmitButton } from '@components/Forms'
 import LiveFace from '@components/LiveFace'
-import { CheckIcon, HandsIcon, ShareIcon, StarIcon } from '@components/icons'
+import { CheckIcon, FlagIcon, HandsIcon, ShareIcon, StarIcon } from '@components/icons'
+import useForm from '@components/useForm'
 import { confetti } from '@lib/confetti'
-import { counted, formatNumber } from '@lib/site'
+import { counted, formatNumber, REPORT_REASONS } from '@lib/site'
 
 const closeDialog = (e: { currentTarget: Element }) => e.currentTarget.closest('dialog')!.close()
 
-function Dialog({ button, className, title, children }: { button: React.ReactNode, className: string, title: string, children: React.ReactNode }) {
+export function Dialog({ button, className, title, children }: { button: React.ReactNode, className: string, title: string, children: React.ReactNode }) {
     const ref = useRef<HTMLDialogElement>(null)
     const id = useId()
     return (
@@ -99,6 +100,42 @@ export function ResolveButton({ id }: { id: number }) {
                     <SubmitButton>{t('resolve')}</SubmitButton>
                 </div>
             </form>
+        </Dialog>
+    )
+}
+
+/** Uyğunsuz məzmunu bildirmək. commentId verilsə şərh, verilməsə şikayət bildirilir. */
+export function ReportButton({ id, commentId, className = 'graybutton' }: { id: number, commentId?: number, className?: string }) {
+    const t = useTranslations('Report')
+    const tDialog = useTranslations('Dialog')
+    const { state, busy, onSubmit } = useForm(reportContent)
+    return (
+        <Dialog button={<><FlagIcon className='w-4 h-4' /> {t('button')}</>} className={className} title={commentId ? t('titleComment') : t('title')}>
+            {state?.done ? (
+                <div className='grid gap-7 mt-5'>
+                    <DoneText show>{t('done')}</DoneText>
+                    <button type='button' className='graybutton justify-self-end' onClick={closeDialog}>{t('close')}</button>
+                </div>
+            ) : (
+                <form method='post' onSubmit={onSubmit} className='grid gap-5 mt-5'>
+                    <input type='hidden' name='id' value={id} />
+                    {commentId && <input type='hidden' name='commentId' value={commentId} />}
+                    <fieldset className='grid'>
+                        <legend className='sr-only'>{t('reason')}</legend>
+                        {REPORT_REASONS.map((r) => (
+                            <label key={r} className='flex items-center gap-3 min-h-11 cursor-pointer'>
+                                <input type='radio' name='reason' value={r} className='checkbox' required /> {t(r)}
+                            </label>
+                        ))}
+                    </fieldset>
+                    <label>{t('note')}<textarea className='field' name='note' rows={2} maxLength={500} /></label>
+                    <ErrorText state={state} />
+                    <div className='flex flex-wrap justify-end gap-3'>
+                        <button type='button' className='graybutton' onClick={closeDialog}>{tDialog('cancel')}</button>
+                        <SubmitButton busy={busy}>{t('send')}</SubmitButton>
+                    </div>
+                </form>
+            )}
         </Dialog>
     )
 }

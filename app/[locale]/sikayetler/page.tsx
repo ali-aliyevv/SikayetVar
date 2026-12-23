@@ -10,6 +10,7 @@ import SearchBox from '@components/SearchBox'
 import MoodFace from '@components/MoodFace'
 import { getPathname, Link } from '@i18n/navigation'
 import { listComplaints } from '@lib/queries'
+import { regionOptions } from '@lib/regions'
 import { CATEGORIES, counted, STATUSES } from '@lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +31,7 @@ export default async function Page(props: { searchParams: Promise<Search> }) {
         const v = searchParams[key]
         return ((Array.isArray(v) ? v[0] : v) ?? '').slice(0, 100)
     }
-    const filter = { q: value('q'), category: value('category'), status: value('status'), sort: value('sort') }
+    const filter = { q: value('q'), category: value('category'), status: value('status'), region: value('region'), sort: value('sort') }
     const active = Object.entries(filter).filter(([, v]) => v)
     const { items, total, page, pages } = listComplaints({ ...filter, page: parseInt(value('page')) })
 
@@ -42,9 +43,9 @@ export default async function Page(props: { searchParams: Promise<Search> }) {
                 key={JSON.stringify(filter)}
                 action={getPathname({ href: '/sikayetler', locale })}
                 scroll={false}
-                className='relative z-20 bg-pink rounded-[28px] p-4 sm:p-5 mt-8 grid sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr] gap-3'
+                className='relative z-20 bg-pink rounded-[28px] p-4 sm:p-5 mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-3'
             >
-                <SearchBox defaultValue={filter.q} className='sm:col-span-3 lg:col-span-1' />
+                <SearchBox defaultValue={filter.q} className='sm:col-span-2 lg:col-span-4' />
                 <AutoSubmit name='category' defaultValue={filter.category} aria-label={t('category')} className='filterselect'>
                     <option value=''>{t('allCategories')}</option>
                     {CATEGORIES.map((c) => <option key={c} value={c}>{tCategory(c)}</option>)}
@@ -52,6 +53,10 @@ export default async function Page(props: { searchParams: Promise<Search> }) {
                 <AutoSubmit name='status' defaultValue={filter.status} aria-label={t('status')} className='filterselect'>
                     <option value=''>{t('allStatuses')}</option>
                     {STATUSES.map((s) => <option key={s} value={s}>{tStatus(s)}</option>)}
+                </AutoSubmit>
+                <AutoSubmit name='region' defaultValue={filter.region} aria-label={t('region')} className='filterselect'>
+                    <option value=''>{t('allRegions')}</option>
+                    {regionOptions(locale).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </AutoSubmit>
                 <AutoSubmit name='sort' defaultValue={filter.sort} aria-label={t('sort')} className='filterselect'>
                     <option value=''>{t('newest')}</option>
