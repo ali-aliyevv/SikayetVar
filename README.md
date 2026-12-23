@@ -49,6 +49,7 @@ Production üçün: `npm run build`, sonra `npm start` (HTTPS arxasında; giriş
 | `npm test` | Testləri işlədir |
 | `npm run make-admin -- e-poct` | Qeydiyyatdan keçmiş istifadəçini admin edir (internetdəki saytda: sona `--turso` yazın) |
 | `npm run push-db` | Kompüterdəki bazanı boş Turso bazasına köçürür (nümunə məlumatsız) |
+| `npm run backup` | İnternetdəki bazanı şəkillərlə birlikdə `data/backup/` qovluğuna endirir |
 
 ## Rollar
 
@@ -60,7 +61,19 @@ Production üçün: `npm run build`, sonra `npm start` (HTTPS arxasında; giriş
 
 Kompüterdə baza `data/sikayetvar.db` faylındadır və git-ə düşmür. Başqa yer üçün `DATABASE_PATH` mühit dəyişənini verin. `TURSO_DATABASE_URL` və `TURSO_AUTH_TOKEN` verilibsə, sayt internetdəki Turso bazası ilə işləyir.
 
-Yüklənən şəkillər də bazanın içindədir, ayrıca qovluq yoxdur. Köhnə baza sayt açılanda özü yenilənir, məlumat itmir. **Turso bazasının nüsxəsini vaxtaşırı çıxarıb özünüzdə saxlayın.**
+Yüklənən şəkillər də bazanın içindədir, ayrıca qovluq yoxdur. Köhnə baza sayt açılanda özü yenilənir, məlumat itmir.
+
+### Ehtiyat nüsxə
+
+`npm run backup` hər dəfə yeni fayl yaradır, köhnələri silmir və Turso-da heç nəyi dəyişmir. Fayl git-ə düşmür. İçində istifadəçilərin e-poçtları olur, ona görə başqasına verməyin və bir surətini başqa yerdə də saxlayın.
+
+Geri yükləmək üçün Turso-da yeni boş baza yaradın, onun ünvanını və açarını `.env.turso.local` faylına yazın, sonra:
+
+```bash
+npm run push-db -- data/backup/sikayetvar-TARIX.db
+```
+
+Sonda yeni ünvanı və açarı Render ayarlarına da yazın. Yükləmə yarımçıq kəsilsə, Turso-da təzə boş baza yaradıb təkrar edin. Girişlər nüsxəyə düşmür: istifadəçilər yenidən daxil olur, şifrələri dəyişmir.
 
 Pro paket üçün saytda ödəniş yoxdur: pulu özünüz alırsınız, paketi admin panelindən açırsınız.
 

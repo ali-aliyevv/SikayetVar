@@ -9,7 +9,8 @@
     "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.ts\"",
     "seed": "node --no-warnings scripts/seed.mjs",
     "make-admin": "node --no-warnings scripts/make-admin.mjs",
-    "push-db": "node --no-warnings scripts/push-db.mjs --turso"
+    "push-db": "node --no-warnings scripts/push-db.mjs --turso",
+    "backup": "node --no-warnings scripts/backup.mjs --turso"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.3.1",

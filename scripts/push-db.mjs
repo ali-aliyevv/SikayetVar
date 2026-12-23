@@ -1,4 +1,5 @@
 // npm run push-db → kompüterdəki bazanı boş Turso bazasına köçürür. Nümunə məlumat köçürülmür, kompüterdəki fayl dəyişmir.
+// Ehtiyat nüsxədən geri yükləmək üçün faylı göstərin: npm run push-db -- data/backup/fayl.db
 // Ünvan və açar .env.turso.local faylından oxunur.
 import "./env.mjs";
 import fs from "node:fs";
@@ -17,16 +18,17 @@ const stop = (message) => {
 };
 const count = async (db, from) => Number((await db.execute(`SELECT COUNT(*) AS n FROM ${from}`)).rows[0].n);
 
-const file = databaseFile();
+const file = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? databaseFile();
 if (!fs.existsSync(file)) stop(`Baza tapılmadı: ${file}`);
 const local = createClient({ url: pathToFileURL(file).href });
+const localHas = (table) => count(local, `sqlite_master WHERE type = 'table' AND name = '${table}'`);
 const remote = await openDatabase();
 for (const table of TABLES)
   if (await count(remote, table)) stop(`Turso bazası boş deyil ("${table}" cədvəlində məlumat var). Üstünə yazılmadı.`);
 
 const statements = [];
 for (const table of TABLES) {
-  if (!(await count(local, `sqlite_master WHERE type = 'table' AND name = '${table}'`))) continue; // köhnə bazada hələ yoxdur
+  if (table === "image_data" || !(await localHas(table))) continue; // şəkillər aşağıda; köhnə bazada cədvəl olmaya bilər
   const { columns, rows } = await local.execute(`SELECT * FROM ${table}`);
   if (table === "users" && !columns.includes("brand_owner")) stop("Baza köhnə versiyadadır. Əvvəlcə saytı bir dəfə açın: npm run dev");
   const sql = `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`;
@@ -36,6 +38,15 @@ await removeDemo({ execute: async (sql) => statements.push({ sql, args: [] }) })
 
 // Hamısı bir əməliyyatdır: yarımçıq qalsa, Turso bazası boş qalır.
 await remote.batch(statements, "write");
+
+// Şəkillər böyükdür, bir-bir göndərilir. Nümunə şikayətlərin şəkilləri artıq silinib, onlar buraxılır.
+if (await localHas("image_data")) {
+  for (const { image_id } of (await local.execute("SELECT image_id FROM image_data")).rows) {
+    const { data } = (await local.execute({ sql: "SELECT data FROM image_data WHERE image_id = ?", args: [image_id] })).rows[0];
+    const id = BigInt(Number(image_id));
+    await remote.execute({ sql: "INSERT INTO image_data (image_id, data) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM images WHERE id = ?)", args: [id, data, id] });
+  }
+}
 
 const REAL = "users u WHERE u.email NOT LIKE '%@demo.invalid'";
 const expected = { users: await count(local, REAL), complaints: await count(local, `complaints WHERE user_id IN (SELECT id FROM ${REAL})`) };
