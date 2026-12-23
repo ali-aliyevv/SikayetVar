@@ -20,8 +20,8 @@ export const CONTACT_EMAIL = "";
 // Sosial şəbəkə səhifələri açılanda linkləri bura yazın; boş olanda ikon link olmur.
 export const SOCIAL = { instagram: "", facebook: "", twitter: "" };
 
-// Saytın ünvanı: paylaşılan linklərin şəkli və sitemap üçün lazımdır.
-export const SITE_URL = process.env.SITE_URL || "http://localhost:3000";
+// Saytın ünvanı: paylaşılan linklərin şəkli və sitemap üçün lazımdır. Render öz ünvanını özü verir.
+export const SITE_URL = process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000";
 
 const SEPARATOR = { az: ".", en: ",", ru: "\u00a0" };
 export const formatNumber = (n: number, locale: keyof typeof SEPARATOR) =>

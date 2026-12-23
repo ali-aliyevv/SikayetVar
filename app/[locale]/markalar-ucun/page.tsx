@@ -22,8 +22,8 @@ const PRO = ['pro1', 'pro2', 'pro3', 'pro4', 'pro5'] as const
 export default async function Page() {
     const t = await getTranslations('Business')
     const user = await currentUser()
-    const own = user?.role === 'brand' && user.brand_id ? brandById(user.brand_id) : undefined
-    const pending = user && !!get('SELECT 1 FROM brand_requests WHERE user_id = ? AND handled_at IS NULL', user.id)
+    const own = user?.role === 'brand' && user.brand_id ? await brandById(user.brand_id) : undefined
+    const pending = user && !!await get('SELECT 1 FROM brand_requests WHERE user_id = ? AND handled_at IS NULL', user.id)
     const plan = (title: string, price: string, items: string[], strong: boolean) => (
         <section className={`rounded-[32px] p-6 sm:p-9 ${strong ? 'bg-violent' : 'graycard'}`}>
             <h2 className='text-3xl font-bold'>{title}</h2>

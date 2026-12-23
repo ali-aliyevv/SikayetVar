@@ -37,8 +37,8 @@ export default async function Page({ params }: Props) {
     const tCategory = await getTranslations('Categories')
     const format = await getFormatter()
     const locale = await getLocale()
-    const brands = monthlyRanking(range)
-    const first = firstComplaintAt() ?? Date.now()
+    const [brands, firstAt] = await Promise.all([monthlyRanking(range), firstComplaintAt()])
+    const first = firstAt ?? Date.now()
     const months = lastMonths(24).filter((m) => m.to > first).reverse()
     const reply = (ms: number) => {
         const { unit, count } = duration(ms)

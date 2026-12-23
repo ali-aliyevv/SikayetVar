@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // Hər səhifə icazəni özü də yoxlayır: layout səhifələr arasında yenidən işləməyə bilər.
 export default async function Layout({ children }: { children: React.ReactNode }) {
     await requireAdmin()
-    const { reports, requests } = adminStats()
+    const { reports, requests } = await adminStats()
     return (
         <PageShell>
             <PageTitle>{(await getTranslations('Admin'))('title')}</PageTitle>

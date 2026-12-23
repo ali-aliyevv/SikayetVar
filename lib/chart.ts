@@ -5,7 +5,7 @@ import { monthlyCounts } from "@lib/queries";
 /** Qrafik üçün son ayların sayları və ay adları. */
 export async function monthChartData(months: number, brandId?: number) {
   const format = await getFormatter();
-  return monthlyCounts(lastMonths(months), brandId).map((m) => {
+  return (await monthlyCounts(lastMonths(months), brandId)).map((m) => {
     const day = new Date(`${m.month}-15T00:00:00Z`);
     return {
       ...m,

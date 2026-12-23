@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     const { value, page } = await readParams(searchParams)
     const q = value('q')
     const role = ROLES.find((r) => r === value('role')) ?? ''
-    const { items, total } = adminUsers({ q, role, page, id: parseInt(value('id')) || 0 })
+    const { items, total } = await adminUsers({ q, role, page, id: parseInt(value('id')) || 0 })
     return (
         <>
             <AdminFilter href='/admin/istifadeciler' q={q} placeholder={t('findUser')} select={{
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
             <section className='graycard !rounded-[28px] p-5 sm:p-8 mt-14'>
                 <h2 className='text-xl font-bold'>{t('reps')}</h2>
                 <p className='mt-2 text-muted max-w-prose'>{t('repsHint')}</p>
-                <AssignBrandForm brands={allBrands()} />
+                <AssignBrandForm brands={await allBrands()} />
             </section>
         </>
     )

@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   // Komponentləri avtomatik yadda saxlayan React Compiler (Rust versiyası).
   reactCompiler: true,
   agentRules: false,
+  serverExternalPackages: ["@libsql/client", "libsql"],
   experimental: {
     turbopackRustReactCompiler: true,
     agentUpgrade: false,

@@ -1,4 +1,4 @@
-import { ViewTransition } from 'react'
+import { cache, ViewTransition } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
@@ -26,9 +26,12 @@ import { counted, duration, initial } from '@lib/site'
 
 type Props = { params: Promise<{ id: string }> }
 
+// Başlıq və səhifə eyni şikayəti soruşur, baza bir dəfə oxunur.
+const findComplaint = cache(complaintById)
+
 async function load(params: Props['params']) {
     const { id } = await params
-    const complaint = /^\d{1,15}$/.test(id) ? complaintById(Number(id)) : undefined
+    const complaint = /^\d{1,15}$/.test(id) ? await findComplaint(Number(id)) : undefined
     const user = await currentUser()
     if (!complaint || (complaint.hidden && user?.role !== 'admin' && user?.id !== complaint.user_id)) notFound()
     return { complaint, user }
@@ -52,15 +55,19 @@ export default async function Page({ params }: Props) {
     const format = await getFormatter()
     const locale = await getLocale()
 
-    const comments = commentsFor(complaint.id)
-    const related = relatedComplaints(complaint, 3)
-    const brand = brandBySlug(complaint.brand_slug)!
-    const images = imagesFor(complaint.id)
+    const [comments, related, foundBrand, images, support] = await Promise.all([
+        commentsFor(complaint.id),
+        relatedComplaints(complaint, 3),
+        brandBySlug(complaint.brand_slug),
+        imagesFor(complaint.id),
+        user ? get('SELECT 1 FROM supports WHERE complaint_id = ? AND user_id = ?', complaint.id, user.id) : undefined,
+    ])
+    const brand = foundBrand!
     const region = regionById(complaint.region)
     const isOwner = user?.id === complaint.user_id
     const resolved = complaint.status === 'resolved'
     const mood = complaintMood(complaint)
-    const supported = !!user && !!get('SELECT 1 FROM supports WHERE complaint_id = ? AND user_id = ?', complaint.id, user.id)
+    const supported = !!support
     const date = (at: number) => format.dateTime(at, { day: 'numeric', month: 'long', year: 'numeric' })
     const id = <input type='hidden' name='id' value={complaint.id} />
 

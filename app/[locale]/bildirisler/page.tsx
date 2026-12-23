@@ -22,7 +22,7 @@ export default async function Page() {
     const user = await requireUser('/bildirisler')
     const t = await getTranslations('Notices')
     const format = await getFormatter()
-    const notices = notificationsFor(user.id)
+    const notices = await notificationsFor(user.id)
     return (
         <PageShell>
             <MarkRead />

@@ -10,7 +10,7 @@ export default async function Page() {
     const t = await getTranslations('Admin')
     const tCategory = await getTranslations('Categories')
     const format = await getFormatter()
-    const requests = brandRequests()
+    const requests = await brandRequests()
     if (!requests.length) return (
         <div className='text-center py-12'>
             <MoodFace level={0} className='w-24 mx-auto animate-pop' />

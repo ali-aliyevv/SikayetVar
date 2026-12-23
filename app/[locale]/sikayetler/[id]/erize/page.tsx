@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     const { id } = await params
     if (!/^\d{1,15}$/.test(id)) notFound()
     const user = await requireUser(`/sikayetler/${id}/erize`)
-    const complaint = complaintById(Number(id))
+    const complaint = await complaintById(Number(id))
     if (complaint?.user_id !== user.id) notFound()
     const t = await getTranslations('Letter')
     const format = await getFormatter({ locale: 'az' })
@@ -32,7 +32,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </div>
             <Letter
                 brand={complaint.brand} title={complaint.title} body={complaint.body} written={date(complaint.created_at)} today={date(Date.now())}
-                link={`${await siteOrigin()}/sikayetler/${complaint.id}`} replied={commentsFor(complaint.id).some((c) => c.official)}
+                link={`${await siteOrigin()}/sikayetler/${complaint.id}`} replied={(await commentsFor(complaint.id)).some((c) => c.official)}
             />
         </PageShell>
     )

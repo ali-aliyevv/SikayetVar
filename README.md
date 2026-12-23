@@ -25,7 +25,7 @@ Marka və xidmətlər haqqında şikayət platforması. Üç dildə (AZ, EN, RU)
 
 ## Texnologiyalar
 
-Next.js 16 (App Router, Server Actions, Turbopack), React 19 (React Compiler, View Transitions), TypeScript 7, Tailwind CSS 4, Motion, next-intl, SQLite (Node.js-in daxili `node:sqlite` modulu).
+Next.js 16 (App Router, Server Actions, Turbopack), React 19 (React Compiler, View Transitions), TypeScript 7, Tailwind CSS 4, Motion, next-intl, SQLite (`@libsql/client`: kompüterdə fayl, internetdə [Turso](https://turso.tech)).
 
 ## İşə salmaq
 
@@ -47,7 +47,8 @@ Production üçün: `npm run build`, sonra `npm start` (HTTPS arxasında; giriş
 | `npm run seed` | Nümunə məlumat əlavə edir |
 | `npm run seed -- --sil` | Yalnız nümunə məlumatı silir. Sayt açılmazdan əvvəl işlədin |
 | `npm test` | Testləri işlədir |
-| `npm run make-admin -- e-poct` | Qeydiyyatdan keçmiş istifadəçini admin edir |
+| `npm run make-admin -- e-poct` | Qeydiyyatdan keçmiş istifadəçini admin edir (internetdəki saytda: sona `--turso` yazın) |
+| `npm run push-db` | Kompüterdəki bazanı boş Turso bazasına köçürür (nümunə məlumatsız) |
 
 ## Rollar
 
@@ -57,17 +58,31 @@ Production üçün: `npm run build`, sonra `npm start` (HTTPS arxasında; giriş
 
 ## Verilənlər bazası
 
-Baza `data/sikayetvar.db` faylındadır və git-ə düşmür. Başqa yer üçün `DATABASE_PATH` mühit dəyişənini verin. Hostinqdə daimi disk olmalıdır (VPS və s.). Vercel kimi serverless mühitdə fayl saxlanmır, orada `lib/db.ts` xarici bazaya keçirilməlidir.
+Kompüterdə baza `data/sikayetvar.db` faylındadır və git-ə düşmür. Başqa yer üçün `DATABASE_PATH` mühit dəyişənini verin. `TURSO_DATABASE_URL` və `TURSO_AUTH_TOKEN` verilibsə, sayt internetdəki Turso bazası ilə işləyir.
 
-Yüklənən şəkillər bazanın yanındakı `uploads` qovluğundadır. **Ehtiyat nüsxə çıxaranda hər ikisini götürün.** Köhnə baza sayt açılanda özü yenilənir, məlumat itmir.
+Yüklənən şəkillər də bazanın içindədir, ayrıca qovluq yoxdur. Köhnə baza sayt açılanda özü yenilənir, məlumat itmir. **Turso bazasının nüsxəsini vaxtaşırı çıxarıb özünüzdə saxlayın.**
 
 Pro paket üçün saytda ödəniş yoxdur: pulu özünüz alırsınız, paketi admin panelindən açırsınız.
+
+## Pulsuz yerləşdirmək (Render + Turso)
+
+1. [turso.tech](https://turso.tech) saytında baza yaradın, bölgə kimi Avropanı seçin (sayt Frankfurtda işləyir). Bazanın ünvanını və açarını (token) götürün.
+2. Layihənin qovluğunda `.env.turso.local` faylı yaradın (git-ə düşmür) və içinə yazın:
+
+   ```
+   TURSO_DATABASE_URL=libsql://...
+   TURSO_AUTH_TOKEN=...
+   ```
+3. `npm run push-db` işlədin: istifadəçilər və şikayətlər Turso-ya köçür. Boş baza ilə başlamaq istəyirsinizsə, bu addımı buraxın.
+4. [render.com](https://render.com) saytında **New → Blueprint** seçib bu repozitoriyanı qoşun. Ayarlar `render.yaml` faylındadır, Render yalnız ünvanı və açarı soruşacaq.
+
+Pulsuz planda 15 dəqiqə ziyarətçi olmasa sayt yatır və növbəti dəfə bir dəqiqəyə qədər gec açılır. Poçt üçün 25, 465 və 587 portları bağlıdır: 2525 portu olan xidmət seçin və `SMTP_URL`, `MAIL_FROM` dəyərlərini Render ayarlarına əlavə edin.
 
 ## Tənzimləmə
 
 | Nə | Harada |
 | --- | --- |
-| Saytın ünvanı (paylaşma şəkilləri və sitemap üçün) | `SITE_URL` mühit dəyişəni, məsələn `https://sayt.az` |
+| Saytın ünvanı (paylaşma şəkilləri və sitemap üçün) | `SITE_URL` mühit dəyişəni, məsələn `https://sayt.az`. Render-də öz domeniniz yoxdursa, lazım deyil |
 | Məktub göndərmək (e-poçt təsdiqi, şifrə bərpası, xəbərlər) | `SMTP_URL` və `MAIL_FROM` mühit dəyişənləri, nümunə `.env.example` faylında |
 | Mətnlər və tərcümələr | `messages/az.json`, `en.json`, `ru.json` |
 | Rənglər, gecə rejimi, animasiyalar | `styles/globals.css` |

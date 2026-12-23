@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { mailToken } from "@lib/tokens";
 import { currentUser, endSession, go, hashPassword, requestLocale, requireUser, safeNext, startSession, verifyPassword } from "@lib/auth";
-import { all, get, run, transaction } from "@lib/db";
+import { get, run, transaction } from "@lib/db";
 import { count, type FormState, HOUR, number, text, validEmail } from "@lib/form";
-import { removeImages, saveImage, type SavedImage } from "@lib/images";
+import { prepareImage, type ReadyImage, saveImage } from "@lib/images";
 import { mailReady } from "@lib/mail";
 import { notify, noticeFollowers, noticeSupport, repsOf } from "@lib/notify";
 import { findPrivate } from "@lib/privacy";
@@ -34,11 +34,11 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   if (!form.get("terms")) return { error: "terms" };
 
   const hash = await hashPassword(password);
-  if (get("SELECT 1 FROM users WHERE email = ?", email)) return { error: "emailTaken" };
-  const { id } = run(
-    "INSERT INTO users (name, email, password_hash, locale, created_at) VALUES (?, ?, ?, ?, ?)",
+  const { id, changes } = await run(
+    "INSERT INTO users (name, email, password_hash, locale, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING",
     name, email, hash, await requestLocale(), Date.now()
   );
+  if (!changes) return { error: "emailTaken" };
   await startSession(id);
   await mailToken(id, "verify");
   refreshEverything();
@@ -48,17 +48,17 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
 export async function login(_: FormState, form: FormData): Promise<FormState> {
   const email = text(form, "email").toLowerCase().slice(0, 200);
   const password = String(form.get("password") ?? "").slice(0, 200);
-  run("DELETE FROM login_attempts WHERE at < ?", Date.now() - HOUR / 4);
-  if (count("SELECT COUNT(*) AS n FROM login_attempts WHERE email = ?", email) >= 10) return { error: "tooManyLogins" };
+  await run("DELETE FROM login_attempts WHERE at < ?", Date.now() - HOUR / 4);
+  // Cəhd şifrədən əvvəl, limitlə bir sorğuda yazılır ki, paralel sorğular limiti keçə bilməsin.
+  const { changes } = await run("INSERT INTO login_attempts SELECT ?, ? WHERE (SELECT COUNT(*) FROM login_attempts WHERE email = ?) < 10", email, Date.now(), email);
+  if (!changes) return { error: "tooManyLogins" };
 
-  // Cəhd yoxlamadan əvvəl yazılır ki, paralel sorğular limiti keçə bilməsin.
-  run("INSERT INTO login_attempts VALUES (?, ?)", email, Date.now());
-  const user = get<{ id: number; password_hash: string; blocked_at: number | null }>("SELECT id, password_hash, blocked_at FROM users WHERE email = ?", email);
+  const user = await get<{ id: number; password_hash: string; blocked_at: number | null }>("SELECT id, password_hash, blocked_at FROM users WHERE email = ?", email);
   if (!(await verifyPassword(password, user?.password_hash)) || !user) return { error: "badLogin" };
 
-  run("DELETE FROM login_attempts WHERE email = ?", email);
+  await run("DELETE FROM login_attempts WHERE email = ?", email);
   if (user.blocked_at) return { error: "blocked" };
-  run("UPDATE users SET locale = ? WHERE id = ?", await requestLocale(), user.id); // məktublar bu dildə gedir
+  await run("UPDATE users SET locale = ? WHERE id = ?", await requestLocale(), user.id); // məktublar bu dildə gedir
   await startSession(user.id);
   refreshEverything();
   return go(safeNext(form.get("next")));
@@ -85,31 +85,30 @@ export async function createComplaint(_: FormState, form: FormData): Promise<For
   if (title.length < 10 || title.length > 120) return { error: "title" };
   if (body.length < 30 || body.length > 5000) return { error: "body" };
   if (findPrivate(`${title}\n${body}`).some((m) => m.kind === "card")) return { error: "cardInText" };
-  if (count("SELECT COUNT(*) AS n FROM complaints WHERE user_id = ? AND created_at > ?", user.id, Date.now() - 24 * HOUR) >= 10)
+  if (await count("SELECT COUNT(*) AS n FROM complaints WHERE user_id = ? AND created_at > ?", user.id, Date.now() - 24 * HOUR) >= 10)
     return { error: "tooManyComplaints" };
   if (uploads.length > MAX_IMAGES) return { error: "imageCount" };
 
-  const saved: SavedImage[] = [];
+  const images: ReadyImage[] = [];
   try {
-    for (const file of uploads) saved.push(await saveImage(file));
+    for (const file of uploads) images.push(await prepareImage(file));
   } catch {
-    await removeImages(saved.map((f) => f.file));
     return { error: "image" };
   }
 
-  const { id, brandId } = transaction(() => {
-    const brand = get<{ id: number; name: string }>("SELECT id, name FROM brands WHERE slug = ?", slug);
-    const brandId = brand?.id ?? run("INSERT INTO brands (name, slug, category) VALUES (?, ?, ?)", brandName, slug, category).id;
-    const { id } = run(
+  const { id, brandId } = await transaction(async () => {
+    const brand = await get<{ id: number; name: string }>("SELECT id, name FROM brands WHERE slug = ?", slug);
+    const brandId = brand?.id ?? (await run("INSERT INTO brands (name, slug, category) VALUES (?, ?, ?)", brandName, slug, category)).id;
+    const { id } = await run(
       "INSERT INTO complaints (user_id, brand_id, category, title, body, search, mood, region, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       user.id, brandId, category, title, body, fold(`${brand?.name ?? brandName} ${title} ${body}`), scale(form, "mood", 3),
       isRegion(region) ? region : null, Date.now()
     );
-    for (const f of saved) run("INSERT INTO images (complaint_id, file, width, height) VALUES (?, ?, ?, ?)", id, f.file, f.width, f.height);
+    for (const image of images) await saveImage(id, image);
     return { id, brandId };
   });
-  noticeFollowers(brandId, id, user.id);
-  for (const rep of repsOf(brandId)) await notify(rep, "brandNew", { complaintId: id, brandId, title, mail: true });
+  await noticeFollowers(brandId, id, user.id);
+  for (const rep of await repsOf(brandId)) await notify(rep, "brandNew", { complaintId: id, brandId, title, mail: true });
   refreshEverything();
   return go(`/sikayetler/${id}`);
 }
@@ -118,7 +117,7 @@ export async function createComplaint(_: FormState, form: FormData): Promise<For
 async function visibleComplaint(form: FormData) {
   const id = number(form, "id");
   const user = await requireUser(id ? `/sikayetler/${id}` : "/");
-  const complaint = complaintById(id);
+  const complaint = await complaintById(id);
   if (!complaint || (complaint.hidden && user.role !== "admin")) return go("/sikayetler");
   return { user, complaint };
 }
@@ -129,15 +128,15 @@ export async function addComment(_: FormState, form: FormData): Promise<FormStat
   if (mustVerify(user)) return { error: "unverified" };
   if (body.length < 2 || body.length > 2000) return { error: "comment" };
   if (findPrivate(body).some((m) => m.kind === "card")) return { error: "cardInText" };
-  if (count("SELECT COUNT(*) AS n FROM comments WHERE user_id = ? AND created_at > ?", user.id, Date.now() - HOUR) >= 30)
+  if (await count("SELECT COUNT(*) AS n FROM comments WHERE user_id = ? AND created_at > ?", user.id, Date.now() - HOUR) >= 30)
     return { error: "tooManyComments" };
 
   const official = user.role === "brand" && user.brand_id === complaint.brand_id;
-  run(
+  await run(
     "INSERT INTO comments (complaint_id, user_id, body, official, created_at) VALUES (?, ?, ?, ?, ?)",
     complaint.id, user.id, body, official ? 1 : 0, Date.now()
   );
-  if (official) run("UPDATE complaints SET status = 'answered' WHERE id = ? AND status = 'open'", complaint.id);
+  if (official) await run("UPDATE complaints SET status = 'answered' WHERE id = ? AND status = 'open'", complaint.id);
   if (complaint.user_id !== user.id)
     await notify(complaint.user_id, official ? "reply" : "comment", {
       complaintId: complaint.id, brandId: complaint.brand_id, brand: complaint.brand, title: complaint.title, actor: user.name, mail: official,
@@ -149,10 +148,10 @@ export async function addComment(_: FormState, form: FormData): Promise<FormStat
 export async function toggleSupport(form: FormData) {
   const { user, complaint } = await visibleComplaint(form);
   if (complaint.user_id === user.id) return;
-  const removed = run("DELETE FROM supports WHERE complaint_id = ? AND user_id = ?", complaint.id, user.id).changes;
+  const removed = (await run("DELETE FROM supports WHERE complaint_id = ? AND user_id = ?", complaint.id, user.id)).changes;
   if (!removed) {
-    run("INSERT INTO supports VALUES (?, ?)", complaint.id, user.id);
-    noticeSupport(complaint.user_id, complaint.id);
+    await run("INSERT OR IGNORE INTO supports VALUES (?, ?)", complaint.id, user.id);
+    await noticeSupport(complaint.user_id, complaint.id);
   }
   refreshEverything();
 }
@@ -160,18 +159,18 @@ export async function toggleSupport(form: FormData) {
 export async function resolveComplaint(form: FormData) {
   const { user, complaint } = await visibleComplaint(form);
   if (complaint.user_id !== user.id || complaint.status === "resolved") return;
-  run(
+  await run(
     "UPDATE complaints SET status = 'resolved', resolved_at = ?, rating = ? WHERE id = ? AND status <> 'resolved'",
     Date.now(), scale(form, "rating", 5), complaint.id
   );
-  for (const rep of repsOf(complaint.brand_id)) await notify(rep, "solved", { complaintId: complaint.id, brandId: complaint.brand_id });
+  for (const rep of await repsOf(complaint.brand_id)) await notify(rep, "solved", { complaintId: complaint.id, brandId: complaint.brand_id });
   refreshEverything();
 }
 
 export async function reopenComplaint(form: FormData) {
   const { user, complaint } = await visibleComplaint(form);
   if (complaint.user_id !== user.id) return;
-  run(
+  await run(
     `UPDATE complaints SET resolved_at = NULL, rating = NULL, status = CASE
        WHEN EXISTS (SELECT 1 FROM comments WHERE complaint_id = complaints.id AND official = 1) THEN 'answered'
        ELSE 'open' END WHERE id = ?`,
@@ -183,9 +182,7 @@ export async function reopenComplaint(form: FormData) {
 export async function deleteComplaint(form: FormData) {
   const { user, complaint } = await visibleComplaint(form);
   if (complaint.user_id !== user.id) return;
-  const files = all<{ file: string }>("SELECT file FROM images WHERE complaint_id = ?", complaint.id).map((i) => i.file);
-  run("DELETE FROM complaints WHERE id = ?", complaint.id);
-  await removeImages(files);
+  await run("DELETE FROM complaints WHERE id = ?", complaint.id);
   refreshEverything();
   await go("/profil");
 }
@@ -193,7 +190,7 @@ export async function deleteComplaint(form: FormData) {
 export async function deleteComment(form: FormData) {
   const user = await currentUser();
   if (!user) return;
-  run("DELETE FROM comments WHERE id = ? AND (user_id = ? OR ?)", number(form, "commentId"), user.id, user.role === "admin" ? 1 : 0);
+  await run("DELETE FROM comments WHERE id = ? AND (user_id = ? OR ?)", number(form, "commentId"), user.id, user.role === "admin" ? 1 : 0);
   refreshEverything();
 }
 
@@ -203,22 +200,22 @@ export async function reportContent(_: FormState, form: FormData): Promise<FormS
   const reason = REPORT_REASONS.find((r) => r === text(form, "reason")) ?? "other";
   const note = text(form, "note").slice(0, 500);
   const commentId = number(form, "commentId") || null;
-  if (commentId && !get("SELECT 1 FROM comments WHERE id = ? AND complaint_id = ?", commentId, complaint.id)) return { done: true };
-  if (count("SELECT COUNT(*) AS n FROM reports WHERE user_id = ? AND created_at > ?", user.id, Date.now() - 24 * HOUR) >= 20)
+  if (commentId && !await get("SELECT 1 FROM comments WHERE id = ? AND complaint_id = ?", commentId, complaint.id)) return { done: true };
+  if (await count("SELECT COUNT(*) AS n FROM reports WHERE user_id = ? AND created_at > ?", user.id, Date.now() - 24 * HOUR) >= 20)
     return { error: "tooManyReports" };
   // Eyni adam eyni məzmunu təkrar bildirsə, moderator onu bir dəfə görür.
-  if (!get("SELECT 1 FROM reports WHERE user_id = ? AND complaint_id = ? AND comment_id IS ? AND handled_at IS NULL", user.id, complaint.id, commentId))
-    run("INSERT INTO reports (user_id, complaint_id, comment_id, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  if (!await get("SELECT 1 FROM reports WHERE user_id = ? AND complaint_id = ? AND comment_id IS ? AND handled_at IS NULL", user.id, complaint.id, commentId))
+    await run("INSERT INTO reports (user_id, complaint_id, comment_id, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
       user.id, complaint.id, commentId, reason, note, Date.now());
   refreshEverything();
   return { done: true };
 }
 
 export async function toggleFollow(form: FormData) {
-  const brand = get<{ id: number; slug: string }>("SELECT id, slug FROM brands WHERE id = ?", number(form, "brand"));
+  const brand = await get<{ id: number; slug: string }>("SELECT id, slug FROM brands WHERE id = ?", number(form, "brand"));
   if (!brand) return;
   const user = await requireUser(`/markalar/${brand.slug}`);
-  if (!run("DELETE FROM follows WHERE brand_id = ? AND user_id = ?", brand.id, user.id).changes)
-    run("INSERT INTO follows VALUES (?, ?)", brand.id, user.id);
+  if (!(await run("DELETE FROM follows WHERE brand_id = ? AND user_id = ?", brand.id, user.id)).changes)
+    await run("INSERT OR IGNORE INTO follows VALUES (?, ?)", brand.id, user.id);
   refreshEverything();
 }

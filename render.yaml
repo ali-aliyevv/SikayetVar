@@ -1,0 +1,18 @@
+# Render bu fayldan saytı qurur: https://render.com/docs/blueprint-spec
+# sync: false olan dəyərlər gizlidir, onları Render-in öz səhifəsində yazın.
+services:
+  - type: web
+    name: sikayetvar
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /robots.txt
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

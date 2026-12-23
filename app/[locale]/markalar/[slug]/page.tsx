@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -19,11 +20,14 @@ import { counted, duration, formatNumber } from '@lib/site'
 
 type Props = { params: Promise<{ slug: string }>, searchParams: Promise<{ page?: string | string[] }> }
 
+// Başlıq və səhifə eyni markanı soruşur, baza bir dəfə oxunur.
+const findBrand = cache(brandBySlug)
+
 async function load(params: Props['params']) {
     const { slug } = await params
     let decoded = slug
     try { decoded = decodeURIComponent(slug) } catch { }
-    const brand = brandBySlug(decoded)
+    const brand = await findBrand(decoded)
     if (!brand || (brand.total === 0 && !brand.verified)) notFound()
     return brand
 }
@@ -41,10 +45,12 @@ export default async function Page({ params, searchParams }: Props) {
     const tMark = await getTranslations('Brand')
     const locale = await getLocale()
     const user = await currentUser()
-    const follows = !!user && followsBrand(user.id, brand.id)
-    const { items, page, pages } = listComplaints({ brand: brand.slug, page: parseInt(String((await searchParams).page)) })
-
-    const replyTime = brandReplyTime(brand.id)
+    const pageNumber = parseInt(String((await searchParams).page))
+    const [follows, { items, page, pages }, replyTime] = await Promise.all([
+        !!user && followsBrand(user.id, brand.id),
+        listComplaints({ brand: brand.slug, page: pageNumber }),
+        brandReplyTime(brand.id),
+    ])
     const reply = replyTime === null ? null : duration(replyTime)
     const stats: [string, React.ReactNode][] = [
         [t('statTotal'), formatNumber(brand.total, locale)],

@@ -25,18 +25,20 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
     const user = await requireRep()
-    const brand = brandById(user.brand_id)!
+    const brand = (await brandById(user.brand_id))!
     const t = await getTranslations('Dashboard')
     const tBrand = await getTranslations('Brands')
     const tComplaint = await getTranslations('Complaint')
     const format = await getFormatter()
     const locale = await getLocale()
     const pro = isPro(brand)
-    const waiting = waitingComplaints(brand.id)
-    const replyTime = brandReplyTime(brand.id)
-    const average = pro ? categoryAverage(brand.category, brand.id) : undefined
-    const regions = pro ? brandRegions(brand.id) : []
-    const team = pro ? teamOf(brand.id) : []
+    const [waiting, replyTime, average, regions, team] = await Promise.all([
+        waitingComplaints(brand.id),
+        brandReplyTime(brand.id),
+        pro ? categoryAverage(brand.category, brand.id) : undefined,
+        pro ? brandRegions(brand.id) : [],
+        pro ? teamOf(brand.id) : [],
+    ])
 
     const time = (ms: number | null | undefined) => {
         if (ms === null || ms === undefined) return undefined

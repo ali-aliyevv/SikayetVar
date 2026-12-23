@@ -12,7 +12,7 @@ export const alt = 'ŞikayətVar'
 export default async function Image({ params }: { params: Promise<{ locale: string, id: string }> }) {
     const { locale: value, id } = await params
     const locale = hasLocale(routing.locales, value) ? value : routing.defaultLocale
-    const complaint = /^\d{1,15}$/.test(id) ? complaintById(Number(id)) : undefined
+    const complaint = /^\d{1,15}$/.test(id) ? await complaintById(Number(id)) : undefined
     if (!complaint || complaint.hidden) return new Response(null, { status: 404 })
     const t = await getTranslations({ locale, namespace: 'Status' })
     return shareImage({ top: complaint.brand, title: complaint.title, bottom: `ŞikayətVar · ${t(complaint.status)}`, mood: complaintMood(complaint) })

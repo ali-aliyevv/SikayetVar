@@ -24,10 +24,12 @@ export default async function Page() {
     const tHome = await getTranslations('Home')
     const locale = await getLocale()
     const tNav = await getTranslations('Nav')
-    const following = followedBrands(user.id)
-    const complaints = complaintsByUser(user.id)
-    const stats = userStats(user.id)
-    const brand = user.brand_id ? get<{ name: string, slug: string }>('SELECT name, slug FROM brands WHERE id = ?', user.brand_id) : undefined
+    const [following, complaints, stats, brand] = await Promise.all([
+        followedBrands(user.id),
+        complaintsByUser(user.id),
+        userStats(user.id),
+        user.brand_id ? get<{ name: string, slug: string }>('SELECT name, slug FROM brands WHERE id = ?', user.brand_id) : undefined,
+    ])
     return (
         <PageShell>
             <div className='flex flex-wrap items-center gap-5 sm:gap-7'>

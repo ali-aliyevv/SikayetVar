@@ -1,22 +1,28 @@
 // npm run seed          → nümunə məlumat əlavə edir (markalar uydurmadır)
 // npm run seed -- --sil → yalnız həmin nümunə məlumatı silir
-import "./env.mjs";
+import { turso } from "./env.mjs";
 import { openDatabase, fold, slugify } from "../lib/schema.mjs";
+import { removeDemo } from "./demo.mjs";
 
-const db = openDatabase();
-const DEMO = "%@demo.invalid";
+const remove = process.argv.includes("--sil");
+if (turso && !remove) {
+  console.error("Nümunə məlumat yalnız kompüterdəki bazaya əlavə olunur.");
+  process.exit(1);
+}
 
-db.exec("BEGIN IMMEDIATE");
-db.prepare("DELETE FROM users WHERE email LIKE ?").run(DEMO); // şikayət, şərh və baxışlar da silinir
-db.exec("DELETE FROM brands WHERE slug LIKE 'numune-%' AND id NOT IN (SELECT brand_id FROM complaints)");
+const client = await openDatabase();
+const db = await client.transaction("write");
+/** @param {string} sql */
+const run = async (sql, ...args) => Number((await db.execute({ sql, args })).lastInsertRowid ?? 0);
+await removeDemo(db);
 
-if (!process.argv.includes("--sil")) {
+if (!remove) {
   const now = Date.now();
   const DAY = 86400000;
-  const addUser = db.prepare("INSERT INTO users (name, email, password_hash, role, brand_id, brand_owner, email_verified_at, created_at) VALUES (?, ?, '', ?, ?, ?, 1, ?)");
-  const people = ["Aysel", "Murad", "Nigar", "Elvin", "Günel", "Tural"].map((name, i) =>
-    Number(addUser.run(name, `user${i}@demo.invalid`, "user", null, 0, now - 200 * DAY).lastInsertRowid)
-  );
+  const addUser = (...values) => run("INSERT INTO users (name, email, password_hash, role, brand_id, brand_owner, email_verified_at, created_at) VALUES (?, ?, '', ?, ?, ?, 1, ?)", ...values);
+  const people = [];
+  for (const [i, name] of ["Aysel", "Murad", "Nigar", "Elvin", "Günel", "Tural"].entries())
+    people.push(await addUser(name, `user${i}@demo.invalid`, "user", null, 0, now - 200 * DAY));
 
   const reps = new Map(); // hər markanın bir nümayəndəsi
 
@@ -49,28 +55,29 @@ if (!process.argv.includes("--sil")) {
   // Hər sətir neçə gün əvvəl və harada yazılıb.
   const DAYS = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 34, 6, 4, 12, 41, 8, 16, 66, 72, 98, 105, 131];
   const PLACES = ["baki", "baki", "sumqayit", "baki", "gence", "baki", "seki", "lenkeran", "baki", "gence", "mingecevir", "baki", "sumqayit", "xacmaz", "naxcivan", "baki", "gence", "quba", "agdam", "sirvan", "susa", null];
-  const brandId = (name, category) => {
-    db.prepare("INSERT OR IGNORE INTO brands (name, slug, category) VALUES (?, ?, ?)").run(name, slugify(name), category);
-    return db.prepare("SELECT id FROM brands WHERE slug = ?").get(slugify(name)).id;
+  const brandId = async (name, category) => {
+    await run("INSERT OR IGNORE INTO brands (name, slug, category) VALUES (?, ?, ?)", name, slugify(name), category);
+    return (await db.execute({ sql: "SELECT id FROM brands WHERE slug = ?", args: [slugify(name)] })).rows[0].id;
   };
-  const comment = db.prepare("INSERT INTO comments (complaint_id, user_id, body, official, created_at) VALUES (?, ?, ?, ?, ?)");
-  rows.forEach(([brand, category, title, body, status, views, mood, rating = null], i) => {
-    const bid = brandId(brand, category);
+  const comment = (...values) => run("INSERT INTO comments (complaint_id, user_id, body, official, created_at) VALUES (?, ?, ?, ?, ?)", ...values);
+  for (const [i, [brand, category, title, body, status, views, mood, rating = null]] of rows.entries()) {
+    const bid = await brandId(brand, category);
     const at = now - DAYS[i] * DAY;
-    const id = Number(
-      db.prepare("INSERT INTO complaints (user_id, brand_id, category, title, body, search, status, mood, rating, resolved_at, region, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(people[i % 6], bid, category, title, body, fold(`${brand} ${title} ${body}`), status, mood, rating, rating && Math.min(now, at + 3 * DAY), PLACES[i], at).lastInsertRowid
+    const id = await run(
+      "INSERT INTO complaints (user_id, brand_id, category, title, body, search, status, mood, rating, resolved_at, region, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      people[i % 6], bid, category, title, body, fold(`${brand} ${title} ${body}`), status, mood, rating, rating && Math.min(now, at + 3 * DAY), PLACES[i], at
     );
-    comment.run(id, people[(i + 1) % 6], "Eyni problem məndə də olub, nəticəni yazarsınız.", 0, at + DAY / 4);
+    await comment(id, people[(i + 1) % 6], "Eyni problem məndə də olub, nəticəni yazarsınız.", 0, at + DAY / 4);
     if (status !== "open") {
-      if (!reps.has(bid)) reps.set(bid, Number(addUser.run(`${brand} dəstək`, `rep${bid}@demo.invalid`, "brand", bid, 1, now - 200 * DAY).lastInsertRowid));
+      if (!reps.has(bid)) reps.set(bid, await addUser(`${brand} dəstək`, `rep${bid}@demo.invalid`, "brand", bid, 1, now - 200 * DAY));
       const rep = reps.get(bid);
-      comment.run(id, rep, "Narahatlığa görə üzr istəyirik. Müraciətiniz araşdırılır, sizinlə əlaqə saxlayacağıq.", 1, at + ((i % 7) + 2) * (DAY / 14));
+      await comment(id, rep, "Narahatlığa görə üzr istəyirik. Müraciətiniz araşdırılır, sizinlə əlaqə saxlayacağıq.", 1, at + ((i % 7) + 2) * (DAY / 14));
     }
-    for (let v = 0; v < views; v++) db.prepare("INSERT INTO views VALUES (?, ?)").run(id, `demo-${v}`);
-    for (let s = 1; s <= i % 4; s++) db.prepare("INSERT INTO supports VALUES (?, ?)").run(id, people[(i + s) % 6]);
-  });
-  db.exec("UPDATE brands SET verified = 1 WHERE slug IN ('numune-bank', 'numune-kuryer', 'numune-taksi', 'numune-klinika')");
+    for (let v = 0; v < views; v++) await run("INSERT INTO views VALUES (?, ?)", id, `demo-${v}`);
+    for (let s = 1; s <= i % 4; s++) await run("INSERT INTO supports VALUES (?, ?)", id, people[(i + s) % 6]);
+  }
+  await db.execute("UPDATE brands SET verified = 1 WHERE slug IN ('numune-bank', 'numune-kuryer', 'numune-taksi', 'numune-klinika')");
 }
-db.exec("COMMIT");
-console.log(process.argv.includes("--sil") ? "Nümunə məlumat silindi." : "Nümunə məlumat əlavə olundu.");
+await db.commit();
+client.close();
+console.log(remove ? "Nümunə məlumat silindi." : "Nümunə məlumat əlavə olundu.");

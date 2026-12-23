@@ -33,7 +33,7 @@ export default async function Page(props: { searchParams: Promise<Search> }) {
     }
     const filter = { q: value('q'), category: value('category'), status: value('status'), region: value('region'), sort: value('sort') }
     const active = Object.entries(filter).filter(([, v]) => v)
-    const { items, total, page, pages } = listComplaints({ ...filter, page: parseInt(value('page')) })
+    const { items, total, page, pages } = await listComplaints({ ...filter, page: parseInt(value('page')) })
 
     return (
         <PageShell>

@@ -12,7 +12,7 @@ export default async function Page() {
     const t = await getTranslations('Admin')
     const tCategory = await getTranslations('Categories')
     const locale = await getLocale()
-    const stats = adminStats()
+    const stats = await adminStats()
     const n = (value: number) => formatNumber(value, locale)
     return (
         <>
@@ -29,7 +29,7 @@ export default async function Page() {
                 </section>
                 <section className='graycard !rounded-[28px] p-5 sm:p-8'>
                     <h2 className='text-xl font-bold mb-5'>{t('byCategory')}</h2>
-                    <BarList items={categoryCounts().map((c) => ({ name: tCategory(c.category), value: c.n, href: `/sikayetler?category=${c.category}` }))} />
+                    <BarList items={(await categoryCounts()).map((c) => ({ name: tCategory(c.category), value: c.n, href: `/sikayetler?category=${c.category}` }))} />
                 </section>
             </div>
         </>

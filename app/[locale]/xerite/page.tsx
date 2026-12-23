@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
 
     // Sorğu saya görə sıralanıb: rayonun ilk sətri orada ən çox rast gəlinən kateqoriyadır.
     const points = new Map<string, RegionPoint>()
-    for (const row of regionCounts(category)) {
+    for (const row of await regionCounts(category)) {
         if (!regionById(row.region)) continue
         const known = points.get(row.region)
         if (known) known.total += row.n

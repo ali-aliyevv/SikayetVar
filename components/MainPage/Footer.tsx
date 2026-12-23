@@ -1,6 +1,6 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFacebook, faInstagram, faTwitter } from '@fortawesome/free-brands-svg-icons';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import FooterLogo from '@img/FooterLogo.png'
 import { Link } from '@i18n/navigation';
 import { listBrands, popularComplaints } from '@lib/queries'
@@ -23,17 +23,18 @@ function Column({ title, href, links }: { title: string, href: string, links: { 
     )
 }
 
-function Footer() {
-    const t = useTranslations('Nav')
-    const tFooter = useTranslations('Footer')
-    const tCategory = useTranslations('Categories')
+async function Footer() {
+    const t = await getTranslations('Nav')
+    const tFooter = await getTranslations('Footer')
+    const tCategory = await getTranslations('Categories')
+    const [complaints, brands] = await Promise.all([popularComplaints(3), listBrands(3)])
     return (
         <footer className='footerlayout pt-16 lg:pt-20 pb-12'>
             <div className='container-page'>
                 <div className='flex flex-wrap justify-between gap-10'>
                     <div className='flex flex-wrap gap-x-16 gap-y-8'>
-                        <Column title={t('complaints')} href='/sikayetler' links={popularComplaints(3).map((c) => ({ href: `/sikayetler/${c.id}`, text: c.title }))} />
-                        <Column title={t('brands')} href='/markalar' links={listBrands(3).map((b) => ({ href: `/markalar/${b.slug}`, text: b.name }))} />
+                        <Column title={t('complaints')} href='/sikayetler' links={complaints.map((c) => ({ href: `/sikayetler/${c.id}`, text: c.title }))} />
+                        <Column title={t('brands')} href='/markalar' links={brands.map((b) => ({ href: `/markalar/${b.slug}`, text: b.name }))} />
                         <Column title={tFooter('categories')} href='/sikayetler' links={CATEGORIES.slice(0, 3).map((c) => ({ href: `/sikayetler?category=${c}`, text: tCategory(c) }))} />
                     </div>
                     <div>

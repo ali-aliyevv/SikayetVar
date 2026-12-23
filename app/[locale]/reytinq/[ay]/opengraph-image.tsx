@@ -16,7 +16,7 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
     if (!range) return new Response(null, { status: 404 })
     const t = await getTranslations({ locale, namespace: 'Ranking' })
     const format = await getFormatter({ locale })
-    const best = monthlyRanking(range).slice(0, 3)
+    const best = (await monthlyRanking(range)).slice(0, 3)
     return shareImage({
         top: `${t('title')}, ${format.dateTime(range.from + 15 * 86400000, { month: 'long', year: 'numeric' })}`,
         title: best.length ? best.map((b, i) => `${i + 1}. ${b.name}`).join('\n') : t('empty'),

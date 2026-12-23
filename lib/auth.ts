@@ -43,8 +43,8 @@ export const hashToken = (token: string) => createHash("sha256").update(token).d
 
 export async function startSession(userId: number) {
   const token = randomBytes(32).toString("hex");
-  run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
-  run("INSERT INTO sessions VALUES (?, ?, ?)", hashToken(token), userId, Date.now() + SESSION_MS);
+  await run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
+  await run("INSERT INTO sessions VALUES (?, ?, ?)", hashToken(token), userId, Date.now() + SESSION_MS);
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -57,14 +57,14 @@ export async function startSession(userId: number) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) run("DELETE FROM sessions WHERE token_hash = ?", hashToken(token));
+  if (token) await run("DELETE FROM sessions WHERE token_hash = ?", hashToken(token));
   jar.delete(COOKIE);
 }
 
 export const currentUser = cache(async (): Promise<User | undefined> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return undefined;
-  return get<User>(
+  return await get<User>(
     `SELECT u.id, u.name, u.email, u.role, u.brand_id, u.brand_owner, u.email_verified_at, u.notify_email FROM sessions s
      JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.blocked_at IS NULL`,
     hashToken(token),

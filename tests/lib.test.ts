@@ -72,7 +72,7 @@ test("rayonlar təkrarlanmır və xəritənin içindədir", () => {
   for (const r of REGIONS) assert.ok(r.x > 0 && r.x < width && r.y > 0 && r.y < height, r.id);
 });
 
-test("köhnə baza məlumat itirmədən yenilənir", () => {
+test("köhnə baza məlumat itirmədən yenilənir", async () => {
   const file = path.join(mkdtempSync(path.join(tmpdir(), "sv-")), "kohne.db");
   const old = new DatabaseSync(file);
   old.exec(`CREATE TABLE brands (id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, category TEXT NOT NULL);
@@ -83,15 +83,15 @@ test("köhnə baza məlumat itirmədən yenilənir", () => {
   old.close();
   const before = process.env.DATABASE_PATH;
   process.env.DATABASE_PATH = file;
-  const db = openDatabase();
+  const db = await openDatabase();
   if (before === undefined) delete process.env.DATABASE_PATH;
   else process.env.DATABASE_PATH = before;
-  const users = db.prepare("SELECT name, password_hash, role, created_at, notify_email, blocked_at, brand_owner FROM users ORDER BY id").all().map((u: object) => ({ ...u }));
+  const users = (await db.execute("SELECT name, password_hash, role, created_at, notify_email, blocked_at, brand_owner FROM users ORDER BY id")).rows.map((u) => ({ ...u }));
   assert.deepEqual(users, [
     { name: "Ali", password_hash: "x", role: "admin", created_at: 5, notify_email: 1, blocked_at: null, brand_owner: 0 },
     { name: "Rep", password_hash: "y", role: "brand", created_at: 6, notify_email: 1, blocked_at: null, brand_owner: 1 },
   ]);
-  assert.equal(db.prepare("SELECT plan FROM brands").get().plan, "free");
+  assert.equal((await db.execute("SELECT plan FROM brands")).rows[0].plan, "free");
   db.close();
 });
 

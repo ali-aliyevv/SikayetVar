@@ -17,7 +17,7 @@ export default async function Page() {
     const t = await getTranslations('Brands')
     const tCategory = await getTranslations('Categories')
     const locale = await getLocale()
-    const brands = listBrands()
+    const brands = await listBrands()
     return (
         <PageShell>
             <PageTitle>{t('title')}</PageTitle>

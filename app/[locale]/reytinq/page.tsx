@@ -6,5 +6,5 @@ import { monthlyRanking } from '@lib/queries'
 export default async function Page({ searchParams }: { searchParams: Promise<{ ay?: string | string[] }> }) {
     const chosen = monthRange(String((await searchParams).ay))
     const [previous, current] = lastMonths(2)
-    await go(`/reytinq/${(chosen ?? (monthlyRanking(current).length || !monthlyRanking(previous).length ? current : previous)).month}`)
+    await go(`/reytinq/${(chosen ?? ((await monthlyRanking(current)).length || !(await monthlyRanking(previous)).length ? current : previous)).month}`)
 }

@@ -14,5 +14,5 @@ export const number = (form: FormData, key: string) => {
   const n = Number(form.get(key));
   return Number.isSafeInteger(n) ? n : 0;
 };
-export const count = (sql: string, ...params: (string | number)[]) => get<{ n: number }>(sql, ...params)!.n;
+export const count = async (sql: string, ...params: (string | number)[]) => (await get<{ n: number }>(sql, ...params))!.n;
 export const validEmail = (email: string) => email.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);

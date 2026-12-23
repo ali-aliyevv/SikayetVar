@@ -1,11 +1,11 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { LinesIcon, PeopleIcon, VisitorsIcon } from '@components/icons';
 import { siteStats } from '@lib/queries';
 import Statisticcomponent from './Statisticcomponent';
 
-function ComplaintStatistic() {
-  const t = useTranslations('Home');
-  const stats = siteStats();
+async function ComplaintStatistic() {
+  const t = await getTranslations('Home');
+  const stats = await siteStats();
   return (
     <section className='container-page pt-12 pb-24 lg:pt-16 lg:pb-32'>
       <h2 className='sectiontitle reveal'>{t('statistics')}</h2>

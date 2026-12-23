@@ -52,7 +52,7 @@ export type Filter = { q?: string; category?: string; brand?: string; status?: s
 export const searchWords = (q: string) => fold(q).split(/\s+/).filter(Boolean).slice(0, 8);
 export const contains = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
 
-export function listComplaints(f: Filter) {
+export async function listComplaints(f: Filter) {
   const where = ["hidden = 0"];
   const params: string[] = [];
   for (const word of searchWords(f.q ?? "")) {
@@ -66,10 +66,10 @@ export function listComplaints(f: Filter) {
 
   const order = f.sort && Object.hasOwn(ORDER, f.sort) ? ORDER[f.sort] : "created_at DESC, id DESC";
   const from = `${SELECT} WHERE ${where.join(" AND ")}`;
-  const total = get<{ n: number }>(`SELECT COUNT(*) AS n FROM (${from})`, ...params)!.n;
+  const total = (await get<{ n: number }>(`SELECT COUNT(*) AS n FROM (${from})`, ...params))!.n;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(Math.max(1, f.page || 1), pages);
-  const items = all<Complaint>(
+  const items = await all<Complaint>(
     `${from} ORDER BY ${order} LIMIT ? OFFSET ?`,
     ...params,
     PAGE_SIZE,
@@ -99,23 +99,26 @@ export type Suggestions = {
 };
 
 /** Axtarış sahəsinə yazdıqca görünən təkliflər. */
-export function suggest(q: string): Suggestions {
+export async function suggest(q: string): Promise<Suggestions> {
   const words = searchWords(q);
   if (!words.length) return { brands: [], complaints: [] };
   const params = words.map(contains);
   const matches = words.map(() => "search LIKE ? ESCAPE '\\'").join(" AND ");
-  return {
-    brands: all<Brand>(`${BRANDS} GROUP BY b.id HAVING total > 0 ORDER BY total DESC, b.name`)
-      .filter((b) => words.every((w) => fold(b.name).includes(w)))
-      .slice(0, 3)
-      .map(({ name, slug, total }) => ({ name, slug, total })),
-    complaints: all(
+  const [brands, complaints] = await Promise.all([
+    all<Brand>(`${BRANDS} GROUP BY b.id HAVING total > 0 ORDER BY total DESC, b.name`),
+    all<Suggestions["complaints"][number]>(
       `SELECT id, title, brand, status, mood FROM (${SELECT}) WHERE hidden = 0 AND ${matches} ORDER BY ${POPULAR} LIMIT 4`,
       ...params
     ),
+  ]);
+  return {
+    brands: brands
+      .filter((b) => words.every((w) => fold(b.name).includes(w)))
+      .slice(0, 3)
+      .map(({ name, slug, total }) => ({ name, slug, total })),
+    complaints,
   };
 }
-
 
 export type Comment = { id: number; user_id: number; body: string; official: number; created_at: number; author: string };
 
@@ -152,32 +155,32 @@ export const listBrands = (limit = 500) =>
 export const brandBySlug = (slug: string) => get<Brand>(`${BRANDS} WHERE b.slug = ? GROUP BY b.id`, slug);
 
 /** Markanın ilk rəsmi cavabına qədər keçən orta vaxt (ms). */
-export const brandReplyTime = (brandId: number) =>
-  get<{ ms: number | null }>(
+export const brandReplyTime = async (brandId: number) =>
+  (await get<{ ms: number | null }>(
     `SELECT AVG(reply - created_at) AS ms FROM (
        SELECT c.created_at, (SELECT MIN(m.created_at) FROM comments m WHERE m.complaint_id = c.id AND m.official = 1) AS reply
        FROM complaints c WHERE c.brand_id = ? AND c.hidden = 0)`,
     brandId
-  )!.ms;
+  ))!.ms;
 
 export const allBrands = () => all<{ id: number; name: string }>("SELECT id, name FROM brands ORDER BY name");
 
-export const userStats = (userId: number) =>
-  get<{ total: number; resolved: number; supports: number }>(
+export const userStats = async (userId: number) =>
+  (await get<{ total: number; resolved: number; supports: number }>(
     `SELECT COUNT(*) AS total, COALESCE(SUM(status = 'resolved'), 0) AS resolved,
       (SELECT COUNT(*) FROM supports s JOIN complaints c ON c.id = s.complaint_id WHERE c.user_id = ?) AS supports
      FROM complaints WHERE user_id = ?`,
     userId, userId
-  )!;
+  ))!;
 
-export function siteStats() {
+export async function siteStats() {
   const day = Math.floor(Date.now() / 86400000);
-  return get<{ users: number; resolved: number; visitors: number }>(
+  return (await get<{ users: number; resolved: number; visitors: number }>(
     `SELECT (SELECT COUNT(*) FROM users) AS users,
       (SELECT COUNT(*) FROM complaints WHERE status = 'resolved' AND hidden = 0) AS resolved,
       (SELECT COUNT(DISTINCT visitor) FROM visits WHERE day > ?) AS visitors`,
     day - 30
-  )!;
+  ))!;
 }
 
 export const isPro = (b: { plan: string; plan_until: number | null }) => b.plan === "pro" && (!b.plan_until || b.plan_until > Date.now());
@@ -188,7 +191,7 @@ export type Picture = { id: number; width: number; height: number };
 export const imagesFor = (complaintId: number) =>
   all<Picture>("SELECT id, width, height FROM images WHERE complaint_id = ? ORDER BY id", complaintId);
 
-export const followsBrand = (userId: number, brandId: number) => !!get("SELECT 1 FROM follows WHERE user_id = ? AND brand_id = ?", userId, brandId);
+export const followsBrand = async (userId: number, brandId: number) => !!(await get("SELECT 1 FROM follows WHERE user_id = ? AND brand_id = ?", userId, brandId));
 
 export const followedBrands = (userId: number) =>
   all<Brand>(`${BRANDS} WHERE b.id IN (SELECT brand_id FROM follows WHERE user_id = ?) GROUP BY b.id ORDER BY b.name`, userId);
@@ -205,8 +208,8 @@ export const notificationsFor = (userId: number) =>
      WHERE n.user_id = ? ORDER BY n.created_at DESC, n.id DESC LIMIT 60`,
     userId
   );
-export const unreadCount = (userId: number) =>
-  get<{ n: number }>("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL", userId)!.n;
+export const unreadCount = async (userId: number) =>
+  (await get<{ n: number }>("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL", userId))!.n;
 
 /* ---------- Reytinq və xəritə ---------- */
 
@@ -228,7 +231,7 @@ export const monthlyRanking = ({ from, to }: MonthRange) =>
     from, to
   );
 
-export const firstComplaintAt = () => get<{ at: number | null }>("SELECT MIN(created_at) AS at FROM complaints WHERE hidden = 0")!.at;
+export const firstComplaintAt = async () => (await get<{ at: number | null }>("SELECT MIN(created_at) AS at FROM complaints WHERE hidden = 0"))!.at;
 
 /** Hər rayonda hər kateqoriyadan neçə şikayət var. */
 export const regionCounts = (category?: string) =>
@@ -242,12 +245,13 @@ export const regionCounts = (category?: string) =>
 
 /** Aylar üzrə yazılan və həll olunan şikayətlər. brandId verilməsə bütün sayt. */
 export const monthlyCounts = (ranges: MonthRange[], brandId?: number) =>
-  ranges.map(({ from, to, month }) => {
+  Promise.all(ranges.map(async ({ from, to, month }) => {
     const brand = brandId ? "AND brand_id = ?" : "";
-    const count = (column: string) =>
-      get<{ n: number }>(`SELECT COUNT(*) AS n FROM complaints WHERE hidden = 0 AND ${column} >= ? AND ${column} < ? ${brand}`, from, to, ...(brandId ? [brandId] : []))!.n;
-    return { month, written: count("created_at"), resolved: count("resolved_at") };
-  });
+    const count = async (column: string) =>
+      (await get<{ n: number }>(`SELECT COUNT(*) AS n FROM complaints WHERE hidden = 0 AND ${column} >= ? AND ${column} < ? ${brand}`, from, to, ...(brandId ? [brandId] : [])))!.n;
+    const [written, resolved] = await Promise.all([count("created_at"), count("resolved_at")]);
+    return { month, written, resolved };
+  }));
 
 /** Cavab gözləyənlər, ən çox gözləyən birinci. */
 export const waitingComplaints = (brandId: number) =>
@@ -260,24 +264,24 @@ export const brandRegions = (brandId: number) =>
   );
 
 /** Eyni kateqoriyadakı digər markaların ortalaması. */
-export const categoryAverage = (category: string, brandId: number) =>
-  get<{ share: number | null; rating: number | null; ms: number | null }>(
+export const categoryAverage = async (category: string, brandId: number) =>
+  (await get<{ share: number | null; rating: number | null; ms: number | null }>(
     `SELECT AVG(status = 'resolved') * 100 AS share, AVG(rating) AS rating, AVG(reply - created_at) AS ms FROM (
        SELECT c.status, c.rating, c.created_at,
          (SELECT MIN(m.created_at) FROM comments m WHERE m.complaint_id = c.id AND m.official = 1) AS reply
        FROM complaints c JOIN brands b ON b.id = c.brand_id WHERE c.hidden = 0 AND b.category = ? AND b.id <> ?)`,
     category, brandId
-  )!;
+  ))!;
 
 export const teamOf = (brandId: number) =>
   all<{ id: number; name: string; email: string; brand_owner: number }>(
     "SELECT id, name, email, brand_owner FROM users WHERE role = 'brand' AND brand_id = ? ORDER BY brand_owner DESC, name", brandId
   );
-export const invitesOf = (brandId: number) =>
-  get<{ n: number }>("SELECT COUNT(*) AS n FROM brand_invites WHERE brand_id = ?", brandId)!.n;
+export const invitesOf = async (brandId: number) =>
+  (await get<{ n: number }>("SELECT COUNT(*) AS n FROM brand_invites WHERE brand_id = ?", brandId))!.n;
 
-export const adminStats = () =>
-  get<{ users: number; newUsers: number; complaints: number; waiting: number; reports: number; requests: number }>(
+export const adminStats = async () =>
+  (await get<{ users: number; newUsers: number; complaints: number; waiting: number; reports: number; requests: number }>(
     `SELECT (SELECT COUNT(*) FROM users) AS users,
       (SELECT COUNT(*) FROM users WHERE created_at > ?) AS newUsers,
       (SELECT COUNT(*) FROM complaints) AS complaints,
@@ -285,7 +289,7 @@ export const adminStats = () =>
       (SELECT COUNT(DISTINCT complaint_id || '-' || COALESCE(comment_id, 0)) FROM reports WHERE handled_at IS NULL) AS reports,
       (SELECT COUNT(*) FROM brand_requests WHERE handled_at IS NULL) AS requests`,
     Date.now() - 7 * 86400000
-  )!;
+  ))!;
 
 export const categoryCounts = () =>
   all<{ category: Category; n: number }>("SELECT category, COUNT(*) AS n FROM complaints WHERE hidden = 0 GROUP BY category ORDER BY n DESC");
@@ -294,45 +298,48 @@ const ADMIN_PAGE = 25;
 const offset = (page: number) => (Math.max(1, page || 1) - 1) * ADMIN_PAGE;
 export const pagesOf = (total: number) => Math.max(1, Math.ceil(total / ADMIN_PAGE));
 
-export function adminComplaints({ q = "", status = "", page = 1 }) {
+export async function adminComplaints({ q = "", status = "", page = 1 }) {
   const where = ["1"];
   const params: string[] = [];
   for (const word of searchWords(q)) where.push("search LIKE ? ESCAPE '\\'"), params.push(contains(word));
   if (status === "hidden") where.push("hidden = 1");
   else if (status) where.push("hidden = 0 AND status = ?"), params.push(status);
   const from = `${SELECT} WHERE ${where.join(" AND ")}`;
-  return {
-    total: get<{ n: number }>(`SELECT COUNT(*) AS n FROM (${from})`, ...params)!.n,
-    items: all<Complaint>(`${from} ORDER BY created_at DESC LIMIT ${ADMIN_PAGE} OFFSET ?`, ...params, offset(page)),
-  };
+  const [count, items] = await Promise.all([
+    get<{ n: number }>(`SELECT COUNT(*) AS n FROM (${from})`, ...params),
+    all<Complaint>(`${from} ORDER BY created_at DESC LIMIT ${ADMIN_PAGE} OFFSET ?`, ...params, offset(page)),
+  ]);
+  return { total: count!.n, items };
 }
 
 export type AdminUser = {
   id: number; name: string; email: string; role: string; created_at: number; blocked_at: number | null;
   email_verified_at: number | null; brand: string | null; complaints: number;
 };
-export function adminUsers({ q = "", role = "", page = 1, id = 0 }) {
+export async function adminUsers({ q = "", role = "", page = 1, id = 0 }) {
   const names = [contains(q.trim().toLowerCase()), contains(q.trim()), contains(q.trim().toLowerCase())];
   // SQLite "Ə", "Ş" kimi hərfləri kiçiltmir, ona görə ad olduğu kimi də yoxlanılır.
   const where = `${id > 0 ? `u.id = ${Math.trunc(id)} AND ` : ""}(lower(u.name) LIKE ? ESCAPE '\\' OR u.name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\') ${
     role === "blocked" ? "AND u.blocked_at IS NOT NULL" : ["user", "brand", "admin"].includes(role) ? `AND u.role = '${role}'` : ""}`;
-  return {
-    total: get<{ n: number }>(`SELECT COUNT(*) AS n FROM users u WHERE ${where}`, ...names)!.n,
-    items: all<AdminUser>(
+  const [count, items] = await Promise.all([
+    get<{ n: number }>(`SELECT COUNT(*) AS n FROM users u WHERE ${where}`, ...names),
+    all<AdminUser>(
       `SELECT u.id, u.name, u.email, u.role, u.created_at, u.blocked_at, u.email_verified_at, b.name AS brand,
         (SELECT COUNT(*) FROM complaints c WHERE c.user_id = u.id) AS complaints
        FROM users u LEFT JOIN brands b ON b.id = u.brand_id WHERE ${where} ORDER BY u.created_at DESC, u.id DESC LIMIT ${ADMIN_PAGE} OFFSET ?`,
       ...names, offset(page)
     ),
-  };
+  ]);
+  return { total: count!.n, items };
 }
 
-export function adminBrands({ q = "", page = 1 }) {
+export async function adminBrands({ q = "", page = 1 }) {
   const like = contains(slugify(q));
-  return {
-    total: get<{ n: number }>("SELECT COUNT(*) AS n FROM brands WHERE slug LIKE ? ESCAPE '\\'", like)!.n,
-    items: all<Brand>(`${BRANDS} WHERE b.slug LIKE ? ESCAPE '\\' GROUP BY b.id ORDER BY b.name LIMIT ${ADMIN_PAGE} OFFSET ?`, like, offset(page)),
-  };
+  const [count, items] = await Promise.all([
+    get<{ n: number }>("SELECT COUNT(*) AS n FROM brands WHERE slug LIKE ? ESCAPE '\\'", like),
+    all<Brand>(`${BRANDS} WHERE b.slug LIKE ? ESCAPE '\\' GROUP BY b.id ORDER BY b.name LIMIT ${ADMIN_PAGE} OFFSET ?`, like, offset(page)),
+  ]);
+  return { total: count!.n, items };
 }
 
 export type ReportGroup = {
@@ -340,8 +347,8 @@ export type ReportGroup = {
   n: number; reasons: ReportReason[]; notes: string[]; latest: number;
 };
 /** Baxılmamış bildirişlər; eyni şikayət və ya şərh haqqında olanlar bir yerdə. */
-export function reportGroups(): ReportGroup[] {
-  const rows = all<Omit<ReportGroup, "n" | "reasons" | "notes" | "latest"> & { reason: ReportReason; note: string; created_at: number }>(
+export async function reportGroups(): Promise<ReportGroup[]> {
+  const rows = await all<Omit<ReportGroup, "n" | "reasons" | "notes" | "latest"> & { reason: ReportReason; note: string; created_at: number }>(
     `SELECT r.complaint_id, r.comment_id, r.reason, r.note, r.created_at, c.title, c.hidden,
        COALESCE(m.body, c.body) AS text, u.name AS author, u.id AS author_id
      FROM reports r JOIN complaints c ON c.id = r.complaint_id LEFT JOIN comments m ON m.id = r.comment_id

@@ -17,8 +17,8 @@ export async function POST(request: Request) {
       maxAge: 365 * 24 * 60 * 60,
     });
   }
-  run("INSERT OR IGNORE INTO visits VALUES (?, ?)", Math.floor(Date.now() / 86400000), visitor);
-  if (Number.isSafeInteger(complaintId) && get("SELECT 1 FROM complaints WHERE id = ?", complaintId))
-    run("INSERT OR IGNORE INTO views VALUES (?, ?)", complaintId, visitor);
+  await run("INSERT OR IGNORE INTO visits VALUES (?, ?)", Math.floor(Date.now() / 86400000), visitor);
+  if (Number.isSafeInteger(complaintId) && await get("SELECT 1 FROM complaints WHERE id = ?", complaintId))
+    await run("INSERT OR IGNORE INTO views VALUES (?, ?)", complaintId, visitor);
   return new Response(null, { status: 204 });
 }

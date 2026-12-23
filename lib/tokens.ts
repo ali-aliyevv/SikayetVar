@@ -15,11 +15,15 @@ const PAGE = { verify: "/tesdiq", reset: "/sifre-berpasi" };
 export async function mailToken(userId: number, kind: Kind) {
   if (!mailWorks) return;
   const now = Date.now();
-  run("DELETE FROM tokens WHERE created_at < ?", now - LIFE.verify);
-  if (get<{ n: number }>("SELECT COUNT(*) AS n FROM tokens WHERE user_id = ? AND kind = ? AND created_at > ?", userId, kind, now - HOUR)!.n >= 3) return;
-  const user = get<{ email: string; name: string; locale: string }>("SELECT email, name, locale FROM users WHERE id = ?", userId)!;
+  await run("DELETE FROM tokens WHERE created_at < ?", now - LIFE.verify);
+  const user = (await get<{ email: string; name: string; locale: string }>("SELECT email, name, locale FROM users WHERE id = ?", userId))!;
   const token = randomBytes(32).toString("hex");
-  run("INSERT INTO tokens VALUES (?, ?, ?, ?)", hashToken(token), userId, kind, now);
+  // Limit elə yazarkən yoxlanır ki, paralel sorğular onu keçə bilməsin.
+  const { changes } = await run(
+    "INSERT INTO tokens SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM tokens WHERE user_id = ? AND kind = ? AND created_at > ?) < 3",
+    hashToken(token), userId, kind, now, userId, kind, now - HOUR
+  );
+  if (!changes) return;
 
   const locale = userLocale(user.locale);
   const t = await getTranslations({ locale, namespace: "Mail" });
@@ -34,7 +38,7 @@ export async function mailToken(userId: number, kind: Kind) {
 }
 
 /** Linkin sahibi; link köhnəlibsə və ya işlədilibsə undefined. */
-export const tokenOwner = (token: string, kind: Kind) =>
-  get<{ user_id: number }>("SELECT user_id FROM tokens WHERE token_hash = ? AND kind = ? AND created_at > ?", hashToken(token), kind, Date.now() - LIFE[kind])?.user_id;
+export const tokenOwner = async (token: string, kind: Kind) =>
+  (await get<{ user_id: number }>("SELECT user_id FROM tokens WHERE token_hash = ? AND kind = ? AND created_at > ?", hashToken(token), kind, Date.now() - LIFE[kind]))?.user_id;
 
 export const dropTokens = (userId: number, kind: Kind) => run("DELETE FROM tokens WHERE user_id = ? AND kind = ?", userId, kind);

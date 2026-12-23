@@ -29,9 +29,9 @@ type Notice = { complaintId?: number; brandId?: number; actor?: string; title?: 
 
 /** Saytda bildiriş yaradır; mail verilibsə e-poçtu təsdiqlənmiş istifadəçiyə məktub da göndərir. */
 export async function notify(userId: number, kind: NoticeKind, { complaintId, brandId, actor = "", title = "", brand = "", mail }: Notice) {
-  const user = recipient(userId);
+  const user = await recipient(userId);
   if (!user) return;
-  run("INSERT INTO notifications (user_id, kind, complaint_id, brand_id, actor, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  await run("INSERT INTO notifications (user_id, kind, complaint_id, brand_id, actor, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     userId, kind, complaintId ?? null, brandId ?? null, actor, Date.now());
   if (!mail || !user.notify_email || !user.email_verified_at) return;
 
@@ -44,10 +44,10 @@ export async function notify(userId: number, kind: NoticeKind, { complaintId, br
 }
 
 /** "Məndə də olub" hər basışda yox, oxunana qədər bir dəfə bildirilir. */
-export function noticeSupport(userId: number, complaintId: number) {
+export async function noticeSupport(userId: number, complaintId: number) {
   const now = Date.now();
-  if (!run("UPDATE notifications SET created_at = ? WHERE user_id = ? AND complaint_id = ? AND kind = 'support' AND read_at IS NULL", now, userId, complaintId).changes)
-    run("INSERT INTO notifications (user_id, kind, complaint_id, created_at) VALUES (?, 'support', ?, ?)", userId, complaintId, now);
+  if (!(await run("UPDATE notifications SET created_at = ? WHERE user_id = ? AND complaint_id = ? AND kind = 'support' AND read_at IS NULL", now, userId, complaintId)).changes)
+    await run("INSERT INTO notifications (user_id, kind, complaint_id, created_at) VALUES (?, 'support', ?, ?)", userId, complaintId, now);
 }
 
 /** Markanı izləyənlərə yeni şikayət barədə bildiriş (nümayəndələr öz bildirişini ayrıca alır). */
@@ -59,4 +59,4 @@ export const noticeFollowers = (brandId: number, complaintId: number, authorId: 
     complaintId, Date.now(), brandId, authorId
   );
 
-export const repsOf = (brandId: number) => all<{ id: number }>("SELECT id FROM users WHERE role = 'brand' AND brand_id = ?", brandId).map((u) => u.id);
+export const repsOf = async (brandId: number) => (await all<{ id: number }>("SELECT id FROM users WHERE role = 'brand' AND brand_id = ?", brandId)).map((u) => u.id);

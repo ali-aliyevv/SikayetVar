@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                     <ResendForm />
                 </div>
             )}
-            <ComplaintForm brand={marka} author={user.name} regions={regionOptions(await getLocale())} brands={listBrands().map(({ name, category }) => ({ name, category }))} />
+            <ComplaintForm brand={marka} author={user.name} regions={regionOptions(await getLocale())} brands={(await listBrands()).map(({ name, category }) => ({ name, category }))} />
         </PageShell>
     )
 }

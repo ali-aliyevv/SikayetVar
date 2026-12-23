@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     const { value, page } = await readParams(searchParams)
     const q = value('q')
     const status = isStatus(value('status')) || value('status') === 'hidden' ? value('status') : ''
-    const { items, total } = adminComplaints({ q, status, page })
+    const { items, total } = await adminComplaints({ q, status, page })
     return (
         <>
             <AdminFilter href='/admin/sikayetler' q={q} placeholder={t('findComplaint')} select={{

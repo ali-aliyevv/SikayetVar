@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     const locale = await getLocale()
     const { value, page } = await readParams(searchParams)
     const q = value('q')
-    const { items, total } = adminBrands({ q, page })
+    const { items, total } = await adminBrands({ q, page })
     const until = (at: number | null) => (at ? new Date(at + 4 * 3600000).toISOString().slice(0, 10) : '')
     return (
         <>

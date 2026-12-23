@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import Marquee from '@components/Marquee';
 import { ArrowIcon } from '@components/icons';
 import { Link } from '@i18n/navigation';
@@ -20,9 +20,9 @@ function Row({ items }: { items: Complaint[] }) {
   );
 }
 
-function PopularComplaint() {
-  const t = useTranslations('Home');
-  const complaints = popularComplaints(12);
+async function PopularComplaint() {
+  const t = await getTranslations('Home');
+  const complaints = await popularComplaints(12);
   const half = Math.ceil(complaints.length / 2);
 
   return (
